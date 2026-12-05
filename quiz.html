@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redox Wereldreis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vrolijk klaslokaal-spel, duidelijk leesbaar op een beamer
+   IDEA: een reispaspoort met stempels; elk station is een stempel van een land
+   PICTURE: de stempelroute bovenaan + groot scorebord van 10 teams
+   COLOUR and TYPE: patinagroen (koper dat oxideert), koper als accent, inktzwart; Lexend
+   LAYOUT: docent = beamer-scherm, speler = één kolom met grote knoppen */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1716);--ink:light-dark(#13201e,#e9f2ef);--pat:light-dark(#1f8a7a,#2aa894);--pat2:light-dark(#d9efe9,#13302c);--cu:#c26a2e;--mut:light-dark(#5b6b68,#9fb3ae);--card:light-dark(#f4f8f7,#14221f);--ok:#1f9d55;--bad:#d1453b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:20px}
+.top{background:var(--pat);color:#fff;padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.top b{font-size:22px}.code{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:.12em;background:#fff;color:var(--pat);padding:2px 14px;border-radius:10px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit;font-size:17px;min-height:48px;border-radius:12px}
+button{border:0;background:var(--cu);color:#fff;font-weight:600;padding:10px 22px;cursor:pointer}
+button.alt{background:var(--pat2);color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+input,select{border:2px solid var(--pat2);background:var(--bg);color:var(--ink);padding:8px 12px;width:100%}
+label{display:block;font-weight:600;margin:14px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--mut)}.small{font-size:14px}
+.route{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px}
+.stamp{flex:none;width:118px;height:118px;border-radius:50%;border:3px dashed var(--mut);display:grid;place-items:center;text-align:center;font-size:13px;font-weight:600;padding:12px;color:var(--mut);transform:rotate(-6deg)}
+.stamp.done{border-style:solid;border-color:var(--pat);color:var(--pat);background:var(--pat2)}
+.stamp.now{border-style:solid;border-color:var(--cu);color:var(--cu);transform:rotate(0) scale(1.06)}
+.stamp span{display:block;font-size:26px;line-height:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.card{background:var(--card);border-radius:16px;padding:18px}
+.teams{display:grid;gap:6px}
+.trow{display:grid;grid-template-columns:2.2em minmax(0,1fr) 4.5em;gap:10px;align-items:center}
+.tbar{height:34px;border-radius:8px;background:var(--pat2);position:relative;overflow:hidden}
+.tbar i{position:absolute;inset:0 auto 0 0;background:var(--pat);border-radius:8px;transition:width .6s}
+.tbar em{position:absolute;left:10px;top:5px;font-style:normal;font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;right:6px}
+.tnum{font-weight:800;font-size:20px;text-align:center}.tpts{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.timer{font-size:clamp(40px,7vw,72px);font-weight:800;color:var(--cu);font-variant-numeric:tabular-nums}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opts button{background:var(--card);color:var(--ink);border:2px solid var(--pat2);text-align:left;font-weight:400;min-height:56px}
+.opts button.pick{border-color:var(--cu);background:var(--cu);color:#fff}
+.opts button.good{border-color:var(--ok);background:var(--ok);color:#fff}
+.opts button.wrong{border-color:var(--bad);background:var(--bad);color:#fff}
+.q{margin-bottom:18px}.q .ans{font-weight:600;color:var(--ok)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;background:var(--pat2);font-size:14px;font-weight:600}
+.big{font-size:clamp(22px,3vw,30px);font-weight:800}
+.hide{display:none!important}
+.player{max-width:640px;margin:0 auto}
+.err{color:var(--bad);font-weight:600}
+@media (prefers-reduced-motion:reduce){.tbar i{transition:none}}
+</style>
+</head>
+<body>
+<div id="home" class="band"><div class="wrap">
+  <h1>Redox Wereldreis</h1>
+  <p class="big" style="color:var(--pat)">Reis met je team langs 15 plekken op aarde waar redoxreacties het verschil maken.</p>
+  <div class="route" id="homeRoute"></div>
+  <div class="grid" style="margin-top:18px">
+    <div class="card"><h3>Ik ben speler</h3>
+      <form id="joinForm">
+        <label for="jCode">Spelcode (staat op het bord)</label><input id="jCode" autocomplete="off" maxlength="6" style="text-transform:uppercase">
+        <label for="jTeam">Team</label><select id="jTeam"></select>
+        <label for="jName">Je voornaam</label><input id="jName" maxlength="20" autocomplete="off">
+        <p id="jErr" class="err"></p>
+        <button type="submit">Meedoen</button>
+      </form>
+    </div>
+    <div class="card"><h3>Ik ben de docent</h3>
+      <p class="muted">Open dit op de computer die aan de beamer hangt. Je krijgt een spelcode die de leerlingen intypen.</p>
+      <button id="hostBtn" class="alt">Nieuw spel starten</button>
+      <p id="hErr" class="err"></p>
+    </div>
+  </div>
+</div></div>
+
+<!-- DOCENT -->
+<div id="host" class="hide">
+  <div class="top"><b>Redox Wereldreis</b><span>Spelcode <span class="code" id="hCode">....</span></span><span id="hCount">0 spelers</span></div>
+  <div class="band"><div class="wrap">
+    <div class="route" id="hRoute"></div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card" id="hMain"></div>
+      <div class="card"><h3>Scorebord</h3><div class="teams" id="hTeams"></div></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- SPELER -->
+<div id="play" class="hide">
+  <div class="top"><b id="pWho">Speler</b><span id="pScore"></span></div>
+  <div class="band"><div class="player" id="pMain"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const STATIONS=[
+{land:"Nederland",plek:"Haven van Rotterdam",icon:"⚓",verhaal:"Zeeschepen liggen maanden in zout water. Hun stalen rompen roesten, tenzij je er iets slims op schroeft.",
+ q:[["IJzer roest in vochtige zeelucht. Welk deeltje is hier de oxidator?",["O₂","Fe","Fe²⁺","Na⁺"],"O₂ neemt elektronen op (O₂ + 2 H₂O + 4 e⁻ → 4 OH⁻), dus O₂ is de oxidator. IJzer is de reductor."],
+    ["Welke halfreactie hoort bij het ijzer tijdens het roesten?",["Fe → Fe²⁺ + 2 e⁻","Fe²⁺ + 2 e⁻ → Fe","Fe + 2 e⁻ → Fe²⁻","Fe → Fe²⁺ − 2 e⁻"],"IJzer staat elektronen af: het wordt geoxideerd tot Fe²⁺ (later verder tot Fe³⁺ in roest)."],
+    ["Op scheepsrompen worden blokken zink geschroefd. Waarom?",["Zink is een sterkere reductor dan ijzer en wordt zelf geoxideerd","Zink is een sterkere oxidator en neemt de roest op","Zink maakt het zeewater minder zout","Zink reduceert ijzer tot Fe²⁺"],"Zink geeft makkelijker elektronen af dan ijzer. Het zink 'offert zich op' (opofferingsanode) en het staal blijft heel."]]},
+{land:"Peru",plek:"Rainbow Mountain (Vinicunca)",icon:"🏔️",verhaal:"Op 5000 meter hoogte in de Andes heeft een berg strepen in rood, geel, groen en paars. De kleuren komen van mineralen, vooral ijzerverbindingen met verschillende oxidatiegetallen.",
+ q:[["De rode strepen kleuren door ijzeroxide, Fe₂O₃. Wat is het oxidatiegetal van ijzer daarin?",["+3","+2","0","−3"],"Drie O-atomen van −2 geven −6, verdeeld over twee Fe-atomen: elk +3."],
+    ["Groenige lagen bevatten Fe²⁺. Als Fe²⁺ met lucht Fe³⁺ wordt, is dat een…",["oxidatie: Fe²⁺ staat een elektron af","reductie: Fe²⁺ neemt een elektron op","zuur-basereactie","fysische kleurverandering zonder reactie"],"De lading gaat van 2+ naar 3+: er gaat een elektron weg. Elektronen afstaan is oxidatie."],
+    ["Welke halfreactie hoort bij de omzetting van Fe²⁺ in Fe³⁺?",["Fe²⁺ → Fe³⁺ + e⁻","Fe²⁺ + e⁻ → Fe³⁺","Fe³⁺ + e⁻ → Fe²⁺","Fe²⁺ → Fe³⁺ − e⁻"],"Elektronen staan bij een oxidatie rechts van de pijl. De lading klopt: 2+ links, 3+ en 1− rechts."]]},
+{land:"Zweden",plek:"Staalfabriek in Luleå",icon:"🔩",verhaal:"Zweden maakt staal zonder steenkool: ijzererts wordt gereduceerd met waterstof. Fe₂O₃ + 3 H₂ → 2 Fe + 3 H₂O",
+ q:[["Wat is de reductor in Fe₂O₃ + 3 H₂ → 2 Fe + 3 H₂O?",["H₂","Fe₂O₃","H₂O","Fe"],"H₂ staat elektronen af (H gaat van 0 naar +1). Daarmee is H₂ de reductor."],
+    ["Wat is het oxidatiegetal van ijzer in Fe₂O₃?",["+3","+2","0","+6"],"O heeft −2. Drie O-atomen geven −6, verdeeld over twee Fe-atomen: elk +3."],
+    ["Een gewone hoogoven gebruikt CO: Fe₂O₃ + 3 CO → 2 Fe + 3 CO₂. Wat is het klimaatvoordeel van waterstof?",["Het bijproduct is water in plaats van CO₂","Waterstof is een sterkere oxidator","Er ontstaat meer ijzer per mol erts","Waterstof haalt CO₂ uit de lucht"],"Met H₂ als reductor ontstaat H₂O. Met koolstof(monoxide) ontstaat CO₂."]]},
+{land:"Namibië",plek:"Rode duinen van Sossusvlei",icon:"🏜️",verhaal:"De duinen in de Namibwoestijn behoren tot de hoogste en roodste ter wereld. Elke zandkorrel is kwarts (SiO₂) met een flinterdun roestlaagje.",
+ q:[["Welke stof geeft het zand zijn roodoranje kleur?",["Fe₂O₃ (ijzeroxide)","SiO₂ (kwarts)","NaCl (zout)","CaCO₃ (kalk)"],"Kwarts is kleurloos. Het dunne laagje ijzer(III)oxide, gewoon roest, kleurt de korrels rood."],
+    ["Hoe ouder een duin, hoe roder. Welk deeltje oxideert het ijzer in het zand?",["O₂ uit de lucht","N₂ uit de lucht","Fe³⁺","SiO₂"],"Zuurstof uit de lucht is de oxidator. Hoe langer het zand aan de lucht ligt, hoe meer ijzer is geoxideerd."],
+    ["Maak kloppend: 4 Fe + 3 O₂ → … Fe₂O₃. Welk getal hoort op de puntjes?",["2","1","3","4"],"Links 4 Fe en 6 O. 2 Fe₂O₃ bevat ook 4 Fe en 6 O."]]},
+{land:"Chili",plek:"Kopermijnen in de Atacama",icon:"⛏️",verhaal:"Chili levert bijna een kwart van al het koper op aarde. Voor elektriciteitskabels moet het koper superzuiver zijn.",
+ q:[["Bij het zuiveren met elektrolyse slaat zuiver koper neer op de kathode. Welke halfreactie is dat?",["Cu²⁺ + 2 e⁻ → Cu","Cu → Cu²⁺ + 2 e⁻","Cu²⁺ → Cu + 2 e⁻","2 H₂O → O₂ + 4 H⁺ + 4 e⁻"],"Cu²⁺-ionen nemen twee elektronen op en worden koperatomen: een reductie."],
+    ["Wat gebeurt er altijd aan de kathode?",["Reductie: deeltjes nemen elektronen op","Oxidatie: deeltjes geven elektronen af","Er ontstaat altijd zuurstof","Er gebeurt niets, de kathode geleidt alleen"],"Ezelsbruggetje: Kathode = reductie, Anode = oxidatie (KRAO)."],
+    ["Oud mijntrucje: schroot-ijzer in een kopersulfaatoplossing leggen. Wat gebeurt er?",["Fe wordt Fe²⁺ en er slaat koper neer","Cu wordt Cu²⁺ en er slaat ijzer neer","Er gebeurt niets","SO₄²⁻ wordt waterstofgas"],"Fe is een sterkere reductor dan Cu, dus Fe geeft elektronen aan Cu²⁺: Fe + Cu²⁺ → Fe²⁺ + Cu."]]},
+{land:"Antarctica",plek:"Blood Falls",icon:"🧊",verhaal:"Uit een witte gletsjer stroomt bloedrood water. Het komt uit een zoutmeer onder het ijs dat al miljoenen jaren geen zuurstof heeft gezien, maar wel veel opgelost Fe²⁺ bevat.",
+ q:[["Het water komt helder onder het ijs vandaan en wordt buiten rood. Waarom?",["Fe²⁺ wordt door O₂ uit de lucht geoxideerd tot roodbruin Fe³⁺-oxide","Fe³⁺ wordt gereduceerd tot rood Fe²⁺","Er zit bloed van zeehonden in","Het zout kleurt rood door de kou"],"Zonder zuurstof blijft ijzer Fe²⁺ (bijna kleurloos). Aan de lucht oxideert het tot Fe³⁺, dat als roest neerslaat."],
+    ["Hoeveel elektronen neemt één O₂-molecuul op als het tot oxide-ionen (O²⁻) reageert?",["4","2","1","8"],"O₂ + 4 e⁻ → 2 O²⁻. Elk O-atoom neemt er 2 op, samen 4."],
+    ["Elk Fe²⁺ geeft één elektron af. Hoeveel Fe²⁺-ionen zijn nodig voor één O₂-molecuul?",["4","1","2","3"],"O₂ neemt 4 elektronen op en elk Fe²⁺ levert er 1. Dus 4 Fe²⁺ per O₂."]]},
+{land:"China",plek:"Batterijfabrieken",icon:"🔋",verhaal:"Het grootste deel van alle lithium-ionbatterijen voor telefoons en elektrische auto's komt uit China.",
+ q:[["Bij het ontladen geeft lithium elektronen af: Li → Li⁺ + e⁻. Wat is lithium hier?",["De reductor","De oxidator","Een katalysator","Het elektrolyt"],"Een deeltje dat elektronen afstaat is een reductor. Lithium is een van de sterkste reductoren."],
+    ["Bij welke elektrode vindt oxidatie plaats in een batterij die stroom levert?",["De negatieve elektrode","De positieve elektrode","Bij allebei","Bij geen van beide"],"In een stroomleverende (galvanische) cel ontstaan de elektronen bij de negatieve elektrode: daar vindt de oxidatie plaats."],
+    ["Wat gebeurt er als je een accu oplaadt?",["Een stroombron dwingt de omgekeerde redoxreactie af","Er worden nieuwe lithiumatomen gemaakt","Elektronen worden opgeslagen in het elektrolyt","De accu neemt zuurstof op uit de lucht"],"Opladen is elektrolyse: met elektrische energie wordt de ontlaadreactie teruggedraaid."]]},
+{land:"Brazilië",plek:"Amazoneregenwoud",icon:"🌳",verhaal:"Het Amazonewoud zet elk jaar enorme hoeveelheden CO₂ om in suikers: 6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂",
+ q:[["Wat is het oxidatiegetal van koolstof in CO₂?",["+4","−4","+2","0"],"Twee O-atomen van −2 maken −4, dus C is +4."],
+    ["In glucose is het oxidatiegetal van C gemiddeld 0. Wat gebeurt er dus met koolstof bij fotosynthese?",["Het wordt gereduceerd","Het wordt geoxideerd","Er verandert niets","Het wordt een negatief ion"],"Het oxidatiegetal daalt van +4 naar 0: koolstof neemt elektronen op en wordt gereduceerd."],
+    ["Welk element wordt bij fotosynthese geoxideerd?",["Zuurstof (van −2 in H₂O naar 0 in O₂)","Koolstof","Waterstof","Geen enkel element"],"O gaat van −2 in water naar 0 in O₂: zuurstof staat elektronen af. Fotosynthese is dus een redoxreactie."]]},
+{land:"IJsland",plek:"Aluminiumsmelterijen",icon:"🌋",verhaal:"IJsland heeft goedkope stroom uit vulkanische warmte. Daarom wordt hier veel aluminium gemaakt met elektrolyse van gesmolten Al₂O₃.",
+ q:[["Hoeveel elektronen neemt één Al³⁺-ion op om een aluminiumatoom te worden?",["3","1","2","6"],"Al³⁺ + 3 e⁻ → Al. De lading +3 moet helemaal weg, dus 3 elektronen."],
+    ["Waarom haal je aluminium niet net als ijzer met koolstof uit het erts?",["Al³⁺ is een zeer zwakke oxidator, daar is veel elektrische energie voor nodig","Aluminium is een edel metaal","Koolstof is een te sterke reductor","Al₂O₃ bevat geen zuurstof"],"Al is een zeer sterke reductor, dus Al³⁺ een zeer zwakke oxidator. Koolstof krijgt het niet gereduceerd; elektrolyse wel."],
+    ["Hoeveel mol elektronen is nodig om 2,0 mol aluminium te maken?",["6,0 mol","2,0 mol","3,0 mol","1,5 mol"],"Per mol Al is 3 mol e⁻ nodig. 2,0 × 3 = 6,0 mol elektronen."]]},
+{land:"Nieuw-Zeeland",plek:"Gloeiwormgrotten van Waitomo",icon:"✨",verhaal:"Aan het plafond van de Waitomo-grotten hangen duizenden gloeiwormen. Samen lijken ze een sterrenhemel. Hun licht komt van dezelfde soort redoxreactie: luciferine reageert met O₂.",
+ q:[["Gloeiwormen zetten luciferine om in oxyluciferine. Wat gebeurt er met luciferine?",["Het wordt geoxideerd","Het wordt gereduceerd","Het blijft onveranderd","Het wordt een katalysator"],"Luciferine reageert met de oxidator O₂ en staat elektronen af: het wordt geoxideerd."],
+    ["Welk deeltje wordt bij de lichtreactie van de gloeiworm gereduceerd?",["O₂","Luciferine","Het licht","Het enzym luciferase"],"In elke redoxreactie hoort bij een oxidatie een reductie. Zuurstof neemt de elektronen op."],
+    ["Ook jouw cellen gebruiken O₂: C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O. Wat is hier de reductor?",["Glucose (C₆H₁₂O₆)","O₂","CO₂","H₂O"],"Glucose staat elektronen af (C gaat van gemiddeld 0 naar +4), dus glucose is de reductor. Bij gloeiwormen komt de energie vrij als licht, bij jou als warmte en ATP."]]},
+{land:"Zuid-Afrika",plek:"Goudmijnen bij Johannesburg",icon:"🥇",verhaal:"Uit de diepste mijnen ter wereld komt goud. Goud is zo edel dat je het als zuiver metaal in gesteente vindt.",
+ q:[["Waarom kom je goud in de natuur tegen als zuiver metaal?",["Goud is een zeer zwakke reductor en wordt nauwelijks geoxideerd","Goud is een sterke oxidator","Goud is een sterke reductor","Goud vormt snel een beschermend oxidelaagje"],"Edele metalen staan heel moeilijk elektronen af. Daardoor reageert goud nauwelijks met zuurstof of water."],
+    ["Bij de winning ontstaat het ion Au(CN)₂⁻. Wat is het oxidatiegetal van goud?",["+1","+3","−1","0"],"Elk CN⁻ telt −1, samen −2. Het ion is −1, dus Au is +1."],
+    ["Met zinkpoeder wordt het goud teruggewonnen: 2 Au(CN)₂⁻ + Zn → 2 Au + Zn(CN)₄²⁻. Wat is de reductor?",["Zn","Au(CN)₂⁻","Au","CN⁻"],"Zn gaat van 0 naar +2: zink staat elektronen af en is de reductor."]]},
+{land:"Japan",plek:"Waterstofauto's in Tokio",icon:"🚗",verhaal:"In Japan rijden auto's met een brandstofcel: waterstof en zuurstof reageren en leveren stroom voor de motor.",
+ q:[["Bij de negatieve elektrode reageert waterstof. Welke halfreactie?",["H₂ → 2 H⁺ + 2 e⁻","2 H⁺ + 2 e⁻ → H₂","H₂ + 2 e⁻ → 2 H⁻","O₂ + 4 H⁺ + 4 e⁻ → 2 H₂O"],"Waterstof is de reductor en staat elektronen af. Die elektronen stromen via de motor naar de positieve elektrode."],
+    ["Welke halfreactie hoort bij zuurstof (zuur milieu)?",["O₂ + 4 H⁺ + 4 e⁻ → 2 H₂O","2 H₂O → O₂ + 4 H⁺ + 4 e⁻","O₂ → 2 O²⁻ + 4 e⁻","O₂ + 2 e⁻ → O₂²⁺"],"Zuurstof is de oxidator: O₂ neemt elektronen op en vormt met H⁺ water."],
+    ["Wat komt er uit de uitlaat van een waterstofauto?",["Water(damp)","CO₂","Koolstofmonoxide","Zwaveldioxide"],"Totaalreactie: 2 H₂ + O₂ → 2 H₂O. Er zit geen koolstof in de brandstof, dus geen CO₂."]]},
+{land:"Indonesië",plek:"Blauw vuur van Kawah Ijen",icon:"🔥",verhaal:"'s Nachts brandt in de krater van Kawah Ijen zwavelgas met felblauwe vlammen. In dezelfde krater ligt het zuurste meer ter wereld.",
+ q:[["Het blauwe vuur is brandend zwavel: S + O₂ → SO₂. Hoe verandert het oxidatiegetal van S?",["Van 0 naar +4","Van 0 naar +2","Van 0 naar −2","Van +4 naar 0"],"Element S heeft 0. In SO₂: 2 × −2 = −4, dus S is +4. Zwavel wordt geoxideerd."],
+    ["Het kratermeer is zo zuur door H₂SO₄. Wat is het oxidatiegetal van S in H₂SO₄?",["+6","+4","+2","−2"],"2 × (+1) + S + 4 × (−2) = 0, dus S = +6."],
+    ["Hoeveel elektronen staat één zwavelatoom af als er SO₂ ontstaat?",["4","2","6","0"],"S gaat van 0 naar +4, dus het staat 4 elektronen af aan zuurstof (de oxidator)."]]},
+{land:"Puerto Rico",plek:"Lichtgevende baai (Mosquito Bay)",icon:"🌊",verhaal:"Als je in Mosquito Bay met je hand door het water gaat, licht het blauw op. Miljoenen eencellige algen maken licht met een redoxreactie: luciferine + O₂ → oxyluciferine + licht.",
+ q:[["Bij het oplichten reageert luciferine met zuurstof. Wat is O₂ in deze reactie?",["De oxidator","De reductor","De katalysator","Een product"],"O₂ neemt elektronen op van luciferine, dus O₂ is de oxidator en luciferine de reductor."],
+    ["Het enzym luciferase versnelt de reactie, maar verandert zelf niet. Wat is luciferase dus?",["Een katalysator","Een oxidator","Een reductor","Een brandstof"],"Een stof die een reactie versnelt zonder zelf verbruikt te worden is een katalysator. In levende wezens heet zo'n katalysator een enzym."],
+    ["Bij deze reactie komt de energie vrij als licht in plaats van warmte. Hoe heet licht van levende wezens?",["Bioluminescentie","Fotosynthese","Elektrolyse","Corrosie"],"Bioluminescentie is chemiluminescentie in een levend wezen: de energie van een redoxreactie komt vrij als licht."]]},
+{land:"Verenigde Staten",plek:"Vrijheidsbeeld, New York",icon:"🗽",verhaal:"Het Vrijheidsbeeld is van koper en was ooit glanzend bruin. Nu is het groen, en het ijzeren skelet binnenin moest worden vervangen.",
+ q:[["Het koperen beeld werd groen (patina). Wat gebeurde er met het koper?",["Het werd geoxideerd","Het werd gereduceerd","Het werd omgezet in ijzer","Er gebeurde geen reactie, alleen vuil"],"Koper staat elektronen af aan zuurstof en vormt Cu²⁺-verbindingen: groene koperzouten."],
+    ["Waar ijzer en koper elkaar raakten, roestte vooral het ijzer. Waarom?",["IJzer is een sterkere reductor dan koper","Koper is een sterkere reductor dan ijzer","IJzer is een sterkere oxidator dan koper","Koper geeft zijn elektronen aan het ijzer"],"Het ijzer staat makkelijker elektronen af en wordt daardoor eerder geoxideerd dan koper."],
+    ["Wat gebeurt er met de elektronen in elke redoxreactie?",["De reductor geeft elektronen af aan de oxidator","De oxidator geeft elektronen af aan de reductor","Elektronen verdwijnen","Beide deeltjes geven elektronen af"],"Reductor = elektronen-gever, oxidator = elektronen-nemer. Elektronen gaan nooit verloren."]]}
+];
+const TEAMS=10,PREFIX="redox-wereldreis-";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const show=id=>{for(const v of["home","host","play"])$(v).classList.toggle("hide",v!==id)};
+const route=(el,cur,n)=>{el.innerHTML=STATIONS.slice(0,n).map((s,i)=>`<div class="stamp ${i<cur?"done":i===cur?"now":""}"><div><span>${s.icon}</span>${esc(s.land)}</div></div>`).join("")};
+const peerOpts=()=>window.PEER_OPTS||{};
+route($("homeRoute"),-1,STATIONS.length);
+$("jTeam").innerHTML=Array.from({length:TEAMS},(_,i)=>`<option value="${i+1}">Team ${i+1}</option>`).join("");
+try{const s=JSON.parse(localStorage.getItem("redoxJoin")||"{}");if(s.name){$("jName").value=s.name;$("jTeam").value=s.team;$("jCode").value=s.code||""}}catch(e){}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ================= DOCENT ================= */
+let H=null;
+$("hostBtn").onclick=()=>{
+  if(typeof Peer==="undefined"){$("hErr").textContent="De verbindingsbibliotheek laadt niet. Controleer de internetverbinding.";return}
+  const code=Array.from({length:4},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+  const peer=new Peer(PREFIX+code,peerOpts());
+  H={peer,code,players:{},scores:Array(TEAMS+1).fill(0),last:Array(TEAMS+1).fill(0),phase:"lobby",st:-1,n:STATIONS.length,dur:90,qs:null,ends:0,assign:{},answers:{}};
+  peer.on("open",()=>{$("hCode").textContent=code;show("host");hRender()});
+  peer.on("error",e=>{$("hErr").textContent="Verbinding mislukt ("+e.type+"). Probeer opnieuw.";});
+  peer.on("connection",conn=>{
+    conn.on("data",m=>hMsg(conn,m));
+    conn.on("close",()=>{for(const k in H.players)if(H.players[k].conn===conn)H.players[k].conn=null;hRender()});
+  });
+  setInterval(hTick,250);
+};
+function hMsg(conn,m){
+  if(!m||typeof m!=="object")return;
+  if(m.t==="join"){
+    const team=Math.min(TEAMS,Math.max(1,parseInt(m.team)||1)),name=String(m.name||"").trim().slice(0,20)||"Speler";
+    const key=team+"|"+name.toLowerCase();
+    if(!H.players[key])H.players[key]={key,name,team,order:Date.now(),pts:0};
+    H.players[key].conn=conn;conn.key=key;
+    hSendTo(H.players[key]);hRender();
+  }else if(m.t==="answer"&&conn.key&&H.phase==="question"){
+    const qi=m.qi,p=H.players[conn.key];
+    if(!(H.assign[p.key]||[]).includes(qi))return;
+    H.answers[p.key]=H.answers[p.key]||{};
+    if(H.answers[p.key][qi]!=null)return;
+    H.answers[p.key][qi]={c:+m.choice,left:Math.max(0,H.ends-Date.now())};
+    hSendTo(p);hRender();
+    if(hAllDone())hReveal();
+  }
+}
+const members=t=>Object.values(H.players).filter(p=>p.team===t).sort((a,b)=>a.order-b.order);
+const online=()=>Object.values(H.players).filter(p=>p.conn&&p.conn.open);
+function hAllDone(){return Object.keys(H.assign).every(k=>{const a=H.answers[k]||{};return H.assign[k].every(q=>a[q]!=null)||!(H.players[k].conn&&H.players[k].conn.open)})}
+function hStart(){
+  H.st++;H.phase="question";H.answers={};H.assign={};
+  const S=STATIONS[H.st];
+  H.qs=S.q.map(([q,o,u])=>{const opts=shuffle(o);return{q,opts,good:opts.indexOf(o[0]),uitleg:u}});
+  for(let t=1;t<=TEAMS;t++){const ms=members(t).filter(p=>p.conn&&p.conn.open);ms.forEach(p=>H.assign[p.key]=[]);
+    if(ms.length)for(let i=0;i<3;i++)H.assign[ms[(i+H.st)%ms.length].key].push(i)}
+  H.ends=Date.now()+H.dur*1000;
+  hBroadcast();hRender();
+}
+function hReveal(){
+  if(H.phase!=="question")return;H.phase="reveal";H.last=Array(TEAMS+1).fill(0);
+  H.teamRes={};
+  for(let t=1;t<=TEAMS;t++){
+    let got=0,all=true,any=false;
+    for(const p of members(t)){p.last=0;for(const qi of H.assign[p.key]||[]){any=true;const a=(H.answers[p.key]||{})[qi];
+      if(a&&a.c===H.qs[qi].good){const pts=100+Math.round(50*a.left/(H.dur*1000));p.last+=pts;got+=pts}else all=false}
+      p.pts+=p.last}
+    const bonus=any&&all?50:0;H.last[t]=got+bonus;H.scores[t]+=got+bonus;H.teamRes[t]={bonus,any};
+  }
+  hBroadcast();hRender();
+}
+function hNext(){if(H.st+1>=H.n){H.phase="end";hBroadcast();hRender()}else hStart()}
+function hTick(){
+  if(!H)return;
+  if(H.phase==="question"){const left=Math.max(0,Math.ceil((H.ends-Date.now())/1000));const el=$("hTimer");if(el)el.textContent=left;if(left<=0)hReveal()}
+}
+function rank(t){return 1+[...Array(TEAMS).keys()].filter(i=>H.scores[i+1]>H.scores[t]).length}
+function hStateFor(p){
+  const S=STATIONS[H.st]||null,base={t:"state",phase:H.phase,st:H.st,n:H.n,name:p.name,team:p.team,teamScore:H.scores[p.team],rank:rank(p.team)};
+  if(S)Object.assign(base,{land:S.land,plek:S.plek,icon:S.icon,verhaal:S.verhaal});
+  if(H.phase==="question"){base.left=Math.max(0,H.ends-Date.now());
+    base.qs=(H.assign[p.key]||[]).map(qi=>({qi,q:H.qs[qi].q,opts:H.qs[qi].opts,mine:((H.answers[p.key]||{})[qi]||{}).c}));
+    base.mates=members(p.team).filter(m=>m!==p).map(m=>m.name)}
+  if(H.phase==="reveal"){base.qs=(H.assign[p.key]||[]).map(qi=>({qi,q:H.qs[qi].q,opts:H.qs[qi].opts,mine:((H.answers[p.key]||{})[qi]||{}).c,good:H.qs[qi].good,uitleg:H.qs[qi].uitleg}));
+    base.myPts=p.last||0;base.teamRound=H.last[p.team];base.bonus=(H.teamRes[p.team]||{}).bonus||0}
+  if(H.phase==="end")base.top=[...Array(TEAMS).keys()].map(i=>i+1).filter(t=>members(t).length).sort((a,b)=>H.scores[b]-H.scores[a]).slice(0,3).map(t=>({t,s:H.scores[t]}));
+  return base;
+}
+function hSendTo(p){if(p.conn&&p.conn.open)try{p.conn.send(hStateFor(p))}catch(e){}}
+function hBroadcast(){Object.values(H.players).forEach(hSendTo)}
+function hRender(){
+  route($("hRoute"),H.phase==="end"?H.n:H.st,H.n);
+  const on=online().length;$("hCount").textContent=on+(on===1?" speler":" spelers")+" verbonden";
+  const max=Math.max(1,...H.scores);
+  $("hTeams").innerHTML=[...Array(TEAMS).keys()].map(i=>{const t=i+1,ms=members(t);
+    const names=ms.map(p=>{let mark="";if(H.phase==="question"&&H.assign[p.key]){const a=H.answers[p.key]||{};mark=H.assign[p.key].every(q=>a[q]!=null)?" ✓":" …"}return esc(p.name)+mark}).join(", ");
+    return `<div class="trow"><div class="tnum">${t}</div><div class="tbar"><i style="width:${Math.round(100*H.scores[t]/max)}%"></i><em>${names||'<span class="muted">nog niemand</span>'}</em></div><div class="tpts">${H.scores[t]}${H.phase==="reveal"&&H.last[t]?`<div class="small" style="color:var(--ok)">+${H.last[t]}</div>`:""}</div></div>`}).join("");
+  const S=STATIONS[H.st],m=$("hMain");
+  if(H.phase==="lobby"){
+    m.innerHTML=`<h2>Wachten op spelers</h2><p>Leerlingen openen dezelfde link, kiezen <b>Ik ben speler</b> en typen code <b>${H.code}</b>. Drie spelers per team.</p>
+    <div class="row"><label style="margin:0" for="hN">Stations</label><select id="hN" style="width:auto">${[5,8,10,12,15].map(v=>`<option ${v===H.n?"selected":""}>${v}</option>`).join("")}</select>
+    <label style="margin:0" for="hDur">Tijd per station</label><select id="hDur" style="width:auto">${[45,60,90,120,180].map(v=>`<option value="${v}" ${v===H.dur?"selected":""}>${v} sec</option>`).join("")}</select></div>
+    <p class="row" style="margin-top:16px"><button id="hGo" ${on?"":"disabled"}>Start de reis</button></p>
+    <p class="small muted">Elk station heeft 3 vragen. Binnen een team krijgt ieder lid een andere vraag. Goed = 100 punten + snelheidsbonus tot 50. Hebben alle teamleden het goed, dan krijgt het team 50 bonuspunten.</p>`;
+    $("hN").onchange=e=>{H.n=+e.target.value;hRender()};$("hDur").onchange=e=>{H.dur=+e.target.value};$("hGo").onclick=hStart;
+  }else if(H.phase==="question"){
+    const tot=Object.values(H.assign).reduce((a,b)=>a+b.length,0),done=Object.keys(H.answers).reduce((a,k)=>a+Object.keys(H.answers[k]).length,0);
+    m.innerHTML=`<p class="pill">Station ${H.st+1} van ${H.n}</p><h2>${S.icon} ${esc(S.land)}: ${esc(S.plek)}</h2><p>${esc(S.verhaal)}</p>
+    <div class="row" style="justify-content:space-between"><div class="timer" id="hTimer">${Math.ceil((H.ends-Date.now())/1000)}</div><div class="big">${done} / ${tot} antwoorden</div></div>
+    <button class="alt" id="hStop">Stop de tijd en toon antwoorden</button>`;
+    $("hStop").onclick=hReveal;
+  }else if(H.phase==="reveal"){
+    m.innerHTML=`<p class="pill">Station ${H.st+1} van ${H.n}</p><h2>${S.icon} ${esc(S.land)}: de antwoorden</h2>`+
+    H.qs.map((q,i)=>`<div class="q"><b>${i+1}. ${esc(q.q)}</b><div class="ans">✓ ${esc(q.opts[q.good])}</div><div class="small">${esc(q.uitleg)}</div></div>`).join("")+
+    `<button id="hNext">${H.st+1>=H.n?"Naar de eindstand":"Reis door naar "+esc(STATIONS[H.st+1].land)}</button>`;
+    $("hNext").onclick=hNext;
+  }else{
+    const order=[...Array(TEAMS).keys()].map(i=>i+1).filter(t=>members(t).length).sort((a,b)=>H.scores[b]-H.scores[a]);
+    m.innerHTML=`<h2>Eindstand</h2>`+order.slice(0,3).map((t,i)=>`<p class="big">${["🥇","🥈","🥉"][i]} Team ${t}: ${H.scores[t]} punten</p>`).join("")+`<p class="muted">Alle stempels verzameld. Goede reis gehad!</p>`;
+  }
+}
+
+/* ================= SPELER ================= */
+let P=null;
+$("joinForm").onsubmit=e=>{
+  e.preventDefault();
+  const code=$("jCode").value.trim().toUpperCase(),team=$("jTeam").value,name=$("jName").value.trim();
+  if(!code||!name){$("jErr").textContent="Vul de spelcode en je naam in.";return}
+  if(typeof Peer==="undefined"){$("jErr").textContent="De verbindingsbibliotheek laadt niet. Controleer de internetverbinding.";return}
+  try{localStorage.setItem("redoxJoin",JSON.stringify({code,team,name}))}catch(e){}
+  $("jErr").textContent="Verbinden…";
+  connectPlayer(code,team,name);
+};
+function connectPlayer(code,team,name){
+  const peer=P&&P.peer&&!P.peer.destroyed?P.peer:new Peer(peerOpts());
+  P={peer,code,team,name,st:null,picks:{}};
+  const go=()=>{const c=peer.connect(PREFIX+code,{reliable:true});P.conn=c;
+    const to=setTimeout(()=>{if(!c.open)$("jErr").textContent="Geen spel gevonden met code "+code+". Klopt de code?"},8000);
+    c.on("open",()=>{clearTimeout(to);c.send({t:"join",team,name})});
+    c.on("data",m=>{if(m&&m.t==="state"){P.st=m;show("play");pRender()}});
+    c.on("close",()=>{if(P.st){$("pMain").innerHTML=`<h2>Verbinding verbroken</h2><p>Het spel van de docent is niet meer bereikbaar.</p><button id="pRe">Opnieuw verbinden</button>`;$("pRe").onclick=()=>connectPlayer(code,team,name)}});
+  };
+  if(peer.open)go();else peer.on("open",go);
+  peer.on("error",e=>{if(e.type==="peer-unavailable")$("jErr").textContent="Geen spel gevonden met code "+code+". Klopt de code?";else $("jErr").textContent="Verbinding mislukt ("+e.type+").";if(P.st)show("home")});
+}
+let pTimer=null;
+function pRender(){
+  const s=P.st,m=$("pMain");clearInterval(pTimer);
+  $("pWho").textContent=s.name+" · Team "+s.team;
+  $("pScore").textContent="Team: "+s.teamScore+" punten · plek "+s.rank;
+  if(s.phase==="lobby"){m.innerHTML=`<h2>Je doet mee!</h2><p>Kijk naar het bord. De reis begint zodra de docent op start drukt.</p><div class="route" id="pRoute"></div>`;route($("pRoute"),-1,s.n);return}
+  if(s.phase==="end"){m.innerHTML=`<h2>Eindstand</h2>`+s.top.map((x,i)=>`<p class="big">${["🥇","🥈","🥉"][i]} Team ${x.t}: ${x.s}</p>`).join("")+`<p>Jouw team: ${s.teamScore} punten, plek ${s.rank}.</p>`;return}
+  const head=`<p class="pill">Station ${s.st+1} van ${s.n}</p><h2>${s.icon} ${esc(s.land)}</h2><p class="muted">${esc(s.plek)}. ${esc(s.verhaal)}</p>`;
+  if(s.phase==="question"){
+    const end=Date.now()+s.left;
+    m.innerHTML=head+`<div class="timer" id="pT"></div>`+(s.qs.length?"":`<p>Je teamgenoten beantwoorden deze ronde de vragen. Help ze door mee te denken!</p>`)+
+      s.qs.map(q=>`<div class="card q"><b>${esc(q.q)}</b><div class="opts">${q.opts.map((o,i)=>`<button data-q="${q.qi}" data-i="${i}" class="${q.mine===i?"pick":""}" ${q.mine!=null?"disabled":""}>${esc(o)}</button>`).join("")}</div>${q.mine!=null?'<p class="small muted">Antwoord verstuurd.</p>':""}</div>`).join("")+
+      (s.mates&&s.mates.length?`<p class="small muted">Je teamgenoten (${esc(s.mates.join(", "))}) hebben elk een andere vraag over dit station. Overleg mag!</p>`:"");
+    m.querySelectorAll(".opts button").forEach(b=>b.onclick=()=>{P.conn.send({t:"answer",qi:+b.dataset.q,choice:+b.dataset.i});b.parentNode.querySelectorAll("button").forEach(x=>x.disabled=true);b.classList.add("pick")});
+    const tick=()=>{const el=$("pT");if(el)el.textContent=Math.max(0,Math.ceil((end-Date.now())/1000))};tick();pTimer=setInterval(tick,250);
+    return;
+  }
+  m.innerHTML=head+`<p class="big">${s.myPts?"+"+s.myPts+" punten voor jou":"Deze ronde geen punten voor jou"}</p><p>Team ${s.team} haalde +${s.teamRound} deze ronde${s.bonus?" (inclusief 50 bonus: alles goed!)":""}.</p>`+
+    s.qs.map(q=>`<div class="card q"><b>${esc(q.q)}</b><div class="opts">${q.opts.map((o,i)=>`<button disabled class="${i===q.good?"good":q.mine===i?"wrong":""}">${esc(o)}</button>`).join("")}</div><p class="small">${esc(q.uitleg)}</p></div>`).join("")+
+    `<p class="muted">Wacht op het volgende station…</p>`;
+}
+}
+</script>
+</body>
+</html>
