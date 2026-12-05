@@ -224,7 +224,9 @@ const TEAMS=[["IJzer","#c0392b"],["Koper","#d35400"],["Goud","#b7950b"],["Chroom
 const PREFIX="redox-wereldrace-",LOCK=60000,TEAMMAX=3,PINH="a29333dfe44dffc747f022e58371bb42b2e24accaf751aadc8c50c63e6a99e81",STORE="redoxGameV1";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const show=id=>{for(const v of["home","host","play","edit"])$(v).classList.toggle("hide",v!==id);window.scrollTo(0,0)};
+let curView="";const show=id=>{for(const v of["home","host","play","edit"])$(v).classList.toggle("hide",v!==id);if(id!==curView){curView=id;window.scrollTo(0,0)}};
+function stable(el){const d=Object.getOwnPropertyDescriptor(Element.prototype,"innerHTML");Object.defineProperty(el,"innerHTML",{configurable:true,get(){return d.get.call(el)},set(v){const y=window.scrollY;d.set.call(el,v);if(window.scrollY!==y)window.scrollTo(0,y)}})}
+const stableAll=()=>["pMain","hLead","hCtl","hEndBox"].forEach(i=>$(i)&&stable($(i)));if(document.readyState==="loading")addEventListener("DOMContentLoaded",stableAll);else stableAll();
 const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const safeUrl=u=>/^https:\/\//.test(u||"")?u:"";
