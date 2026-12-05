@@ -83,6 +83,7 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
 @media (max-width:800px){.ed{grid-template-columns:1fr}}
 @media (max-width:600px){.lrow{grid-template-columns:1.6em minmax(0,1fr) 5em}.lrow .where{display:none}.map .lbl{display:none}.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tag{animation:none}}
+.hurry{color:#fff!important;background:#b3261e!important;border-radius:8px;padding:0 8px;animation:hurry 1s steps(2,start) infinite}@keyframes hurry{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.hurry{animation:none}}
 </style>
 </head>
 <body>
@@ -296,7 +297,10 @@ function tone(f,t0,d,type,v,f2){const a=ac();if(!a)return;const o=a.createOscill
 const SND={good:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.35,"triangle",.25));tone(1568,.36,.5,"sine",.12)},
  bad:()=>{tone(311,0,.28,"sawtooth",.12,247);tone(233,.26,.5,"sawtooth",.12,156)},
  travel:()=>{[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.07,.3,"square",.08));},
+ tick:n=>{const hi=n<=10;tone(hi?1320:880,0,hi?.12:.07,"square",hi?.16:.09);if(hi)tone(660,0,.12,"sine",.12)},
+ gong:()=>{[[98,0],[147,0],[196,0]].forEach(([f,t])=>tone(f,t,2.6,"sine",.28));tone(392,0,1.6,"triangle",.1,370);[784,659,523,392].forEach((f,i)=>tone(f,.1+i*.16,.3,"square",.07))},
  fanfare:()=>{[[523,0],[523,.18],[523,.36],[659,.54],[784,.9],[659,1.2],[784,1.4],[1047,1.7]].forEach(([f,t])=>{tone(f,t,.45,"triangle",.25);tone(f/2,t,.45,"sine",.12)})}};
+let lastSec=null;function countTick(left,el){const sec=Math.ceil(left/1000);el.classList.toggle("hurry",sec>0&&sec<=60);if(sec!==lastSec){lastSec=sec;if(sec>0&&sec<=60)SND.tick(sec)}}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ================= DOCENT ================= */
@@ -319,7 +323,7 @@ function startHost(){
   peer.on("open",()=>{$("hCode").textContent=code;show("host");hRender()});
   peer.on("error",e=>{$("hErr").textContent="Verbinding mislukt ("+e.type+"). Probeer opnieuw."});
   peer.on("connection",conn=>{conn.on("data",m=>hMsg(conn,m));conn.on("close",()=>hRender())});
-  setInterval(()=>{if(H.phase!=="race")return;const left=H.deadline-Date.now();$("hClock").textContent="⏱ "+fmt(left+999);if(left<=0)hEnd()},500);
+  setInterval(()=>{if(H.phase!=="race")return;const left=H.deadline-Date.now();$("hClock").textContent="⏱ "+fmt(left+999);countTick(left,$("hClock"));if(left<=0)hEnd()},500);
 }
 const T=n=>H.teams[n-1];
 const members=n=>Object.values(H.players).filter(p=>p.team===n).sort((a,b)=>a.order-b.order);
@@ -355,7 +359,7 @@ const parts=t=>{const vr=100*doneQ(t)-25*t.errors,tijd=(t.tb||0)+(t.done?10*Math
 const score=t=>parts(t).tot;
 const partTxt=t=>{const p=parts(t);return`vragen ${p.vr} + tijd ${p.tijd}${p.fin?" + finish "+p.fin:""}`};
 function ranking(){return H.teams.filter(t=>members(t.n).length).sort((a,b)=>score(b)-score(a)||(a.done||9e15)-(b.done||9e15)||a.moved-b.moved)}
-function hEnd(){if(H.phase!=="race")return;H.phase="end";H.tEnd=Date.now();hSync();setTimeout(SND.fanfare,300)}
+function hEnd(){if(H.phase!=="race")return;H.phase="end";H.tEnd=Date.now();hSync();$("hClock").classList.remove("hurry");$("hClock").textContent="⏱ 0:00";SND.gong();setTimeout(SND.fanfare,2200)}
 function mapTeams(){return H.teams.filter(t=>members(t.n).length).map(t=>({n:t.n,name:t.name,color:t.color,loc:locOfTeam(t)}))}
 function hStateFor(p){
   const t=T(p.team);
@@ -423,11 +427,11 @@ function pTeams(m){$("pTop").style.background="";$("pWho").textContent=P.name;$(
    m.list.map(t=>`<button data-t="${t.n}" ${t.full?"disabled":""} style="border-left:10px solid ${t.color}"><b style="color:${t.color}">Team ${t.n}: ${esc(t.name)}</b>${t.members.length?esc(t.members.join(", ")):"Nog leeg"}${t.full?" · vol":""}</button>`).join("")+`</div>`;
   $("pMain").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{P.conn.send({t:"join",team:+b.dataset.t,name:P.name});$("pMain").querySelectorAll("button").forEach(x=>x.disabled=true)})}
 let lastScrollKey="",prevSt=null,pDeadline=0;
-setInterval(()=>{if(P&&P.st&&P.st.phase==="race")$("pClock").textContent="⏱ "+fmt(pDeadline-Date.now()+999);else $("pClock").textContent=""},500);
+setInterval(()=>{if(P&&P.st&&P.st.phase==="race"){$("pClock").textContent="⏱ "+fmt(pDeadline-Date.now()+999);countTick(pDeadline-Date.now(),$("pClock"))}else{$("pClock").textContent="";$("pClock").classList.remove("hurry")}},500);
 function pRender(){
   const s=P.st,m=$("pMain");clearInterval(pTimer);$("pMap").classList.remove("hide");pDeadline=Date.now()+s.left;
   if(prevSt&&prevSt.phase==="race"&&s.phase==="race"){if(s.dq>prevSt.dq){if(s.done||(s.q&&s.q.qi===0))SND.travel();else SND.good()}else if(s.errors>prevSt.errors)SND.bad()}
-  if(prevSt&&prevSt.phase!=="end"&&s.phase==="end")SND.fanfare();prevSt=s;
+  if(prevSt&&prevSt.phase!=="end"&&s.phase==="end"){SND.gong();setTimeout(SND.fanfare,2200)}prevSt=s;
   $("pTop").style.background=s.color;
   $("pWho").textContent=s.tname+" · "+s.name;
   $("pInfo").textContent=s.route&&s.phase==="race"?(s.done?"Finish!":`Vraag ${s.dq+1} van ${s.tq}`):"Team "+s.team;
