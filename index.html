@@ -77,6 +77,9 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
 .rank{display:grid;gap:4px;max-width:820px;margin:0 auto}.rank div{display:grid;grid-template-columns:2.4em 24px minmax(0,1fr) 6em;gap:10px;align-items:center;background:#fff;border-radius:8px;padding:6px 12px}.rank b{text-align:right;font-variant-numeric:tabular-nums}
 .end{background:var(--card);border-radius:14px;padding:20px;border:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.pod .blk{animation:none}}
+.ov{position:fixed;inset:0;background:#2a1a0ccc;display:grid;place-items:center;padding:16px;z-index:50}
+.ov .box{background:var(--card);border:6px double #5a3415;border-radius:10px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:clamp(18px,3vw,32px)}
+.rules ol{padding-left:1.3em;margin:0}.rules li{margin:0 0 10px}.rules h3{margin-top:14px}
 @media (max-width:800px){.ed{grid-template-columns:1fr}}
 @media (max-width:600px){.lrow{grid-template-columns:1.6em minmax(0,1fr) 5em}.lrow .where{display:none}.map .lbl{display:none}.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tag{animation:none}}
@@ -85,6 +88,7 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
 <body>
 <div id="home" class="band"><div class="wrap">
   <h1>Redox Wereldrace</h1>
+  <p class="row" style="justify-content:flex-start"><button class="alt" id="rulesBtn">Uitleg en spelregels</button></p>
   <p class="big" style="color:var(--brown);font-weight:600">Start in Nederland, kies je route en reis langs de redoxwonderen van de aarde naar de goudmijnen van Australië.</p>
   <div class="map" id="homeMap"></div>
   <div class="grid" style="margin-top:18px">
@@ -132,6 +136,7 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
   </div></div>
 </div>
 
+<div id="rulesOv" class="ov hide" role="dialog" aria-modal="true" aria-labelledby="rulesTitle"><div class="box"><div id="rulesBody" class="rules"></div><p style="margin:16px 0 0"><button id="rulesClose">Begrepen, sluiten</button></p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 {
@@ -306,6 +311,23 @@ function homeRender(){drawMap($("homeMap"),geoOf(GAME),[],0,allRoutes(GAME),null
   $("gameInfo").textContent=`${GAME.routes.length} routes, ${Object.keys(GAME.locs).length-1} locaties, ${nq.join(" / ")} vragen per route.${localStorage.getItem(STORE)?" Je eigen aangepaste versie wordt gebruikt.":""}`}
 homeRender();
 try{const s=JSON.parse(localStorage.getItem("redoxRace")||"{}");if(s.name){$("jName").value=s.name;$("jCode").value=s.code||""}}catch(e){}
+function rulesHtml(min){return`<h2 id="rulesTitle">Uitleg en spelregels</h2>
+<p><b>Het doel.</b> Jullie zijn een team ontdekkingsreizigers. Start in Nederland en reis langs plekken op aarde waar redoxreacties de natuur kleuren, laten branden of laten oplichten. Wie als eerste de schatkist bij de goudmijn in Australië bereikt en de meeste punten verzamelt, wint.</p>
+<h3>Zo speel je</h3><ol>
+<li><b>Teams.</b> Er zijn maximaal 10 teams van ${TEAMMAX} spelers. Ieder speelt op een eigen computer. Typ de spelcode van het bord en je naam in, en kies je team. Een vol team kun je niet meer kiezen.</li>
+<li><b>Route kiezen.</b> Na de start kiest jullie team in Nederland een route. Overleg eerst: de eerste klik telt voor het hele team, en je kunt daarna niet meer wisselen.</li>
+<li><b>Vragen.</b> Op elke locatie zie je een foto en een kort verhaal, en beantwoorden jullie vragen over de redoxreacties die daar plaatsvinden (niveau 5 vwo). Houd BINAS bij de hand. Iedereen in het team ziet dezelfde vraag; één iemand klikt het antwoord aan.</li>
+<li><b>Goed antwoord.</b> Je krijgt uitleg en gaat door naar de volgende vraag. Zijn alle vragen van een locatie goed, dan reist je team verder.</li>
+<li><b>Fout antwoord.</b> Jullie blijven staan, krijgen een tip en 1 minuut straftijd. Daarna mogen jullie het opnieuw proberen.</li>
+<li><b>Tijd.</b> ${min?`Jullie hebben maximaal ${min} minuten.`:"De docent stelt een maximale speeltijd in."} De klok bovenin telt af naar nul; dan stopt het spel.</li>
+<li><b>Geheim.</b> Jullie zien alleen je eigen plek op de kaart. Alleen de docent ziet waar alle teams zijn.</li></ol>
+<h3>Punten</h3><ol><li>+100 per goed antwoord</li><li>−25 per fout antwoord</li><li>+200 als je de schatkist bij de finish bereikt, plus 10 per minuut die dan nog over is</li></ol>
+<p>Aan het eind staat de ranglijst op het bord, met de beste drie teams op het podium.</p>`}
+function showRules(min){$("rulesBody").innerHTML=rulesHtml(min);$("rulesOv").classList.remove("hide");$("rulesClose").focus({preventScroll:true});document.querySelector("#rulesOv .box").scrollTop=0}
+$("rulesClose").onclick=()=>$("rulesOv").classList.add("hide");
+$("rulesOv").onclick=e=>{if(e.target.id==="rulesOv")$("rulesOv").classList.add("hide")};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("rulesOv").classList.add("hide")});
+$("rulesBtn").onclick=()=>showRules(0);
 let AC=null;function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC}
 document.addEventListener("pointerdown",ac,{once:true});
 function tone(f,t0,d,type,v,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+d);
@@ -373,7 +395,7 @@ function hEnd(){if(H.phase!=="race")return;H.phase="end";H.tEnd=Date.now();hSync
 function mapTeams(){return H.teams.filter(t=>members(t.n).length).map(t=>({n:t.n,name:t.name,color:t.color,loc:locOfTeam(t)}))}
 function hStateFor(p){
   const t=T(p.team);
-  const s={t:"state",left:Math.max(0,H.deadline-Date.now()),score:score(t),errors:t.errors,phase:H.phase,name:p.name,team:p.team,tname:t.name,color:t.color,route:t.route,done:!!t.done,dq:doneQ(t),tq:totalQ(t),
+  const s={t:"state",maxMin:H.maxMin||0,left:Math.max(0,H.deadline-Date.now()),score:score(t),errors:t.errors,phase:H.phase,name:p.name,team:p.team,tname:t.name,color:t.color,route:t.route,done:!!t.done,dq:doneQ(t),tq:totalQ(t),
     elapsed:H.phase==="race"?Date.now()-H.t0:H.tEnd-H.t0,geo:H.geo,map:[{n:t.n,name:t.name,color:t.color,loc:locOfTeam(t)}],mates:members(p.team).filter(m=>m!==p).map(m=>m.name)};
   if(t.last){const L=H.G.locs[t.last.loc],q=L.qs[t.last.qi];s.last={naam:L.naam,u:q.u,by:t.last.by}}
   if(t.route&&!t.done){const p2=tPath(t),k=p2[t.pos],L=H.G.locs[k],q=L.qs[t.qi];
@@ -396,8 +418,8 @@ function hRender(){
     c.innerHTML=`<h3>Wachten op spelers</h3><p>Leerlingen openen dezelfde link, kiezen <b>Ik ben speler</b>, typen code <b>${H.code}</b> en kiezen hun team. Een team is vol bij ${TEAMMAX} spelers.</p>
     <p>Na de start kiest elk team in Nederland een route. Op elke locatie beantwoordt het team de vragen over de redoxreacties daar (5 vwo, BINAS bij de hand). Goed: door naar de volgende vraag of locatie. Fout: het team blijft staan, krijgt een tip en 1 minuut straftijd. Wie het eerst bij de goudmijn is, wint.</p>
     <div class="row"><label for="hMax" style="margin:0">Maximale speeltijd</label><select id="hMax" style="width:auto">${[15,20,25,30,35,40,45,50,60,75,90].map(v=>`<option value="${v}" ${v===(H.maxMin||40)?"selected":""}>${v} minuten</option>`).join("")}</select><button id="hGo" ${on?"":"disabled"}>Start de race</button></div>
-    <p class="small muted">Score: 100 per goed antwoord, −25 per fout antwoord, +200 bij de finish en +10 per minuut die dan nog over is.</p>`;
-    $("hMax").onchange=e=>{H.maxMin=+e.target.value};
+    <p><button class="alt sm" id="hRules">Spelregels op het bord tonen</button></p><p class="small muted">Score: 100 per goed antwoord, −25 per fout antwoord, +200 bij de finish en +10 per minuut die dan nog over is.</p>`;
+    $("hMax").onchange=e=>{H.maxMin=+e.target.value};$("hRules").onclick=()=>showRules(+$("hMax").value);
     $("hGo").onclick=()=>{H.maxMin=+$("hMax").value;H.phase="race";H.t0=Date.now();H.deadline=H.t0+H.maxMin*60000;hSync()};
   }else if(H.phase==="race"){
     c.innerHTML=`<h3>De race loopt</h3><p class="muted">Alleen jij ziet waar alle teams zijn. Klaar of tijd op? Stop het spel om de eindstand te tonen.</p><button class="alt" id="hStop">Stop het spel</button>`;
@@ -447,13 +469,13 @@ function pRender(){
   $("pInfo").textContent=s.route&&s.phase==="race"?(s.done?"Finish!":`Vraag ${s.dq+1} van ${s.tq}`):"Team "+s.team;
   drawMap($("pMap"),s.geo,s.map,s.team,s.route?[s.route]:s.geo.routes.map(r=>r.id),s.route);
   const mates=s.mates.length?`<p class="small muted">Je teamgenoten: ${esc(s.mates.join(", "))}. Jullie zien allemaal dezelfde vraag. Overleg en laat één iemand antwoorden.</p>`:"";
-  if(s.phase==="lobby"){m.innerHTML=`<h2>Je zit in team ${esc(s.tname)}!</h2><p>Alle teams starten in Nederland. Kijk naar het bord: de race begint zodra de docent op start drukt.</p>`+mates;return}
+  if(s.phase==="lobby"){m.innerHTML=`<h2>Je zit in team ${esc(s.tname)}!</h2><p>Alle teams starten in Nederland. De race begint zodra de docent op start drukt. Lees intussen de spelregels.</p>`+mates+`<div class="card rules" style="margin-top:12px">${rulesHtml(0)}</div>`;return}
   if(s.phase==="end"){m.innerHTML=`<h2>Het spel is afgelopen</h2><p class="big">Kijk op het bord voor de uitslag!</p><p class="big">Jullie score: ${s.score} punten</p><p>Jullie beantwoordden ${s.dq} van de ${s.tq||"–"} vragen goed${s.done?" en haalden de finish":""}, met ${s.errors} fout${s.errors===1?"":"en"}.</p>`;return}
   const good=s.last?`<div class="good"><b>Goed${s.last.by?" (beantwoord door "+esc(s.last.by)+")":""}!</b> ${esc(s.last.u)}</div>`:"";
   if(!s.route){
-    m.innerHTML=`<h2>Kies jullie route</h2><p>Jullie staan in Nederland. Elke route eindigt bij de goudmijnen van Australië. Overleg eerst: de eerste klik telt voor het hele team.</p><div class="routes">`+
+    m.innerHTML=`<h2>Kies jullie route</h2><p class="small"><button class="alt sm" id="pRules">Spelregels</button></p><p>Jullie staan in Nederland. Elke route eindigt bij de goudmijnen van Australië. Overleg eerst: de eerste klik telt voor het hele team.</p><div class="routes">`+
       s.geo.routes.map(r=>{const st=rStyle(s.geo,r.id);return`<button data-r="${esc(r.id)}"><svg width="70" height="12" style="float:right;margin-top:8px"><path d="M4 6h62" stroke="${st.c}" stroke-width="${st.w+1}" stroke-dasharray="${st.d}" stroke-linecap="round"/></svg><b style="color:${st.c}">${esc(r.naam)}</b>${r.stops.map(k=>esc(s.geo.locs[k].naam)).join(" → ")}</button>`}).join("")+`</div>`+mates;
-    m.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{P.conn.send({t:"route",route:b.dataset.r});m.querySelectorAll("button").forEach(x=>x.disabled=true)});return;
+    $("pRules").onclick=()=>showRules(s.maxMin);m.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{P.conn.send({t:"route",route:b.dataset.r});m.querySelectorAll("button").forEach(x=>x.disabled=true)});return;
   }
   if(s.done){m.innerHTML=good+`<h2>🏁 Jullie zijn bij de goudmijn!</h2><p class="big">Tijd: ${fmt(s.elapsed)}</p><p>Wacht tot de docent de uitslag laat zien.</p>`;return}
   const q=s.q;
