@@ -83,8 +83,7 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
     <div class="card"><h3>Ik ben speler</h3>
       <form id="joinForm">
         <label for="jCode">Spelcode (staat op het bord)</label><input id="jCode" autocomplete="off" maxlength="6" style="text-transform:uppercase">
-        <label for="jTeam">Team</label><select id="jTeam"></select>
-        <label for="jName">Je voornaam</label><input id="jName" maxlength="20" autocomplete="off">
+                <label for="jName">Je voornaam</label><input id="jName" maxlength="20" autocomplete="off">
         <p id="jErr" class="err"></p>
         <button type="submit">Meedoen</button>
       </form>
@@ -101,8 +100,8 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
 
 <div id="host" class="hide">
   <div class="top"><b>Redox Wereldrace</b><span>Spelcode <span class="code" id="hCode">....</span></span><span class="clock" id="hClock">0:00</span><span id="hCount">0 spelers</span></div>
-  <div class="band"><div class="wrap">
-    <div class="map" id="hMap"></div>
+  <div class="band" style="padding-top:10px"><div class="wrap" style="max-width:none">
+    <div class="map" id="hMap" style="width:min(100%,calc((100vh - 90px)*1000/465));margin:0 auto"></div>
     <div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
       <div class="card"><h3>Klassement</h3><div class="lead" id="hLead"></div></div>
       <div class="card" id="hCtl"></div>
@@ -203,7 +202,7 @@ const DEFAULT={start:"nl",finish:"gold",locs:LOC,routes:[
  {id:"zuid",naam:"Afrika-Antarctica-route",stops:["dallol","namib","blood","waitomo"]},
  {id:"oost",naam:"Azië-route",stops:["darvaza","zhangye","beppu","ijen"]}]};
 const TEAMS=[["IJzer","#c0392b"],["Koper","#d35400"],["Goud","#b7950b"],["Chroom","#1e8449"],["Kobalt","#1f4fbf"],["Mangaan","#7d3c98"],["Zink","#4d6a80"],["Lithium","#c2185b"],["Titaan","#0e7c86"],["Nikkel","#6e4b26"]];
-const PREFIX="redox-wereldrace-",LOCK=60000,PINH="a29333dfe44dffc747f022e58371bb42b2e24accaf751aadc8c50c63e6a99e81",STORE="redoxGameV1";
+const PREFIX="redox-wereldrace-",LOCK=60000,TEAMMAX=3,PINH="a29333dfe44dffc747f022e58371bb42b2e24accaf751aadc8c50c63e6a99e81",STORE="redoxGameV1";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const show=id=>{for(const v of["home","host","play","edit"])$(v).classList.toggle("hide",v!==id);window.scrollTo(0,0)};
@@ -223,10 +222,16 @@ const COMPASS=`<g transform="translate(948 132)"><circle r="31" fill="#f3e1b6" s
  Array.from({length:32},(_,i)=>`<path transform="rotate(${i*11.25})" d="M0-26v${i%4?2:4}" stroke="#4a2a10" stroke-width=".8"/>`).join("")+
  [0,45,90,135,180,225,270,315].map(a=>`<path transform="rotate(${a})" d="M0 ${a%90?-16:-25}L${a%90?3:5} 0H0z" fill="#4a2a10"/><path transform="rotate(${a})" d="M0 ${a%90?-16:-25}L${a%90?-3:-5} 0H0z" fill="${a?"#c98a3f":"#a8321f"}"/>`).join("")+
  `<circle r="3" fill="#f3e1b6" stroke="#4a2a10"/><g font-family="IM Fell English SC,serif" font-size="12" fill="#3a1f0a" text-anchor="middle"><text y="-34">N</text><text y="43">Z</text><text x="40" y="4">O</text><text x="-40" y="4">W</text></g></g>`;
-const KRAKEN=`<g transform="translate(150 428)" fill="none" stroke-linecap="round">`+
+const KRAKEN=`<g transform="translate(118 445) scale(.85)" fill="none" stroke-linecap="round">`+
  ["M0 0q-10-30 10-45q18-12 10 10","M22 2q-6-40 22-48q20-4 8 18","M48 2q4-28 26-30q16 0 4 16","M-20 2q-18-20-6-40q10-12 14 4"].map(d=>`<path d="${d}" stroke="#3a1f0a" stroke-width="7"/><path d="${d}" stroke="#7a4520" stroke-width="5"/><path d="${d}" stroke="#e7c38a" stroke-width="2" stroke-dasharray="1 5"/>`).join("")+
  `<path d="M-40 4q8-6 16 0t16 0 16 0 16 0 16 0 16 0 16 0" stroke="#e8f3ee" stroke-width="1.6" stroke-opacity=".8"/></g>`;
-const CARTOUCHE=`<g transform="translate(140 318)"><path d="M-98-22h196q10 0 10 10v24q0 10-10 10h-196q-10 0-10-10v-24q0-10 10-10z" fill="#f3e1b6" stroke="#4a2a10" stroke-width="1.6"/><path d="M-108-12q-12 4 0 10M108-12q12 4 0 10" fill="none" stroke="#4a2a10" stroke-width="1.6"/><path d="M-92-16h184M-92 16h184" stroke="#c98a3f" stroke-width=".8"/><text y="2" text-anchor="middle" font-family="IM Fell English SC,serif" font-size="20" fill="#3a1f0a">Redox Wereldrace</text><text y="13" text-anchor="middle" font-family="IM Fell English,serif" font-style="italic" font-size="9" fill="#5a3415">Kaart der redoxwonderen, anno 2026</text></g>`;
+const CARTOUCHE=`<g transform="translate(140 314)"><path d="M-98-22h196q10 0 10 10v24q0 10-10 10h-196q-10 0-10-10v-24q0-10 10-10z" fill="#f3e1b6" stroke="#4a2a10" stroke-width="1.6"/><path d="M-108-12q-12 4 0 10M108-12q12 4 0 10" fill="none" stroke="#4a2a10" stroke-width="1.6"/><path d="M-92-16h184M-92 16h184" stroke="#c98a3f" stroke-width=".8"/><text y="2" text-anchor="middle" font-family="IM Fell English SC,serif" font-size="20" fill="#3a1f0a">Redox Wereldrace</text><text y="13" text-anchor="middle" font-family="IM Fell English,serif" font-style="italic" font-size="9" fill="#5a3415">Kaart der redoxwonderen, anno 2026</text></g>`;
+const RSTYLE=[{c:"#b3261e",d:"11 6",w:3},{c:"#1f4fbf",d:"0.1 6",w:3.6},{c:"#1e7a3a",d:"16 5 3 5",w:3},{c:"#7d3c98",d:"6 4",w:3},{c:"#c06000",d:"2 4",w:3.4}];
+const rStyle=(geo,id)=>RSTYLE[Math.max(0,geo.routes.findIndex(r=>r.id===id))%RSTYLE.length];
+const CHEST=`<g><ellipse cx="0" cy="9" rx="15" ry="3.5" fill="#3a1f0a" opacity=".35"/><path d="M-12 -1h24v10h-24z" fill="#8a4b1c" stroke="#2a1a0c" stroke-width="1.3"/><path d="M-12-1q0-11 12-11t12 11z" fill="#a8602a" stroke="#2a1a0c" stroke-width="1.3"/><path d="M-12 3h24M-7-10v19M7-10v19" stroke="#e2b13c" stroke-width="2.2"/><path d="M-12-1h24" stroke="#2a1a0c" stroke-width="1"/><rect x="-2.6" y="-1.5" width="5.2" height="6" rx="1" fill="#f4d35e" stroke="#2a1a0c" stroke-width=".8"/><circle cx="-4" cy="-3" r="2.2" fill="#ffe27a" stroke="#a8802a" stroke-width=".6"/><circle cx="2" cy="-4.2" r="2.2" fill="#ffe27a" stroke="#a8802a" stroke-width=".6"/><circle cx="6" cy="-2.6" r="2" fill="#ffe27a" stroke="#a8802a" stroke-width=".6"/><path d="M9-9l1.2 2.4 2.4 1.2-2.4 1.2L9-1.8 7.8-4.2 5.4-5.4l2.4-1.2z" fill="#fffbe0"/></g>`;
+function legend(geo,routes,mineRoute){const rs=geo.routes.filter(r=>routes.includes(r.id));if(!rs.length)return"";const h=16+rs.length*15;
+  return`<g transform="translate(40 ${345})"><rect x="0" y="0" width="200" height="${h}" rx="6" fill="#f3e1b6" fill-opacity=".92" stroke="#4a2a10" stroke-width="1.2"/>`+rs.map((r,i)=>{const st=rStyle(geo,r.id),y=14+i*15;
+   return`<path d="M10 ${y}h34" stroke="#fffaf0" stroke-width="${st.w+3}" stroke-linecap="round"/><path d="M10 ${y}h34" stroke="${st.c}" stroke-width="${st.w}" stroke-dasharray="${st.d}" stroke-linecap="round"/><text x="52" y="${y+4}" font-family="IM Fell English SC,serif" font-size="12" fill="#2a1a0c">${esc(r.naam)}</text>`}).join("")+`</g>`}
 const MOUNT=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" stroke="#4a2a10" stroke-width=".9"><path d="M-14 6L-6-8 2 6z" fill="#d9b27a"/><path d="M-6-8L-3 6h5z" fill="#a9824e" stroke="none"/><path d="M-4 6L6-12 16 6z" fill="#e3c08a"/><path d="M6-12L10 6h6z" fill="#b08a55" stroke="none"/><path d="M6-12L9-6 6-7 3-6z" fill="#fffaf0"/></g>`;
 const GRAT=[...[-150,-120,-90,-60,-30,0,30,60,90,120,150].map(l=>{const x=(l+180)/360*1000;return`M${x} 15V480`}),...[60,30,-30,-60].map(l=>{const y=(90-l)/180*500;return`M0 ${y}H1000`})].join("");
 const MAPDEFS=`<defs>
@@ -257,21 +262,26 @@ function drawMap(el,geo,teams,mine,routes,mineRoute){
   <path d="${LAND}" fill="none" stroke="#4a2a10" stroke-width="1.1" stroke-linejoin="round"/>
   ${MOUNT(200,128,1.1)}${MOUNT(214,140,.8)}${MOUNT(735,165,1.3)}${MOUNT(752,170,1)}${MOUNT(300,300,1)}${MOUNT(296,322,.8)}${MOUNT(560,140,.7)}
   <use href="#ship" x="372" y="128" width="46" height="38"/><use href="#ship" x="445" y="318" width="42" height="35"/><use href="#ship" x="690" y="300" width="42" height="35"/><use href="#ship" x="122" y="215" width="44" height="37"/>
-  ${KRAKEN}${COMPASS}${CARTOUCHE}
+  ${KRAKEN}${COMPASS}${CARTOUCHE}${legend(geo,routes,mineRoute)}
   <rect x="-20" y="0" width="1040" height="500" fill="url(#vig)"/>
   <rect x="-20" y="0" width="1040" height="500" filter="url(#paper)" opacity=".3"/>
   <rect x="4" y="19" width="992" height="457" fill="none" stroke="#3a1f0a" stroke-width="5"/>
   <rect x="4" y="19" width="992" height="457" fill="none" stroke="#f3e1b6" stroke-width="2.4" stroke-dasharray="14 14"/>
   <rect x="9.5" y="24.5" width="981" height="446" fill="none" stroke="#3a1f0a" stroke-width="1"/>`;
-  for(const r of geo.routes)if(routes.includes(r.id)){const p=[geo.start,...r.stops].filter(k=>L[k]);
-    const d=p.map((k,i)=>{const[x,y]=XY(L[k]);return(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}).join("");
-    s+=`<path d="${d}" fill="none" stroke="#f6ead0" stroke-width="4.5" stroke-opacity=".75" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${r.id===mineRoute?"#a8321f":"#3a1f0a"}" stroke-width="${r.id===mineRoute?2.8:1.8}" stroke-dasharray="7 5" stroke-linejoin="round"/>`}
+  geo.routes.forEach((r,ri)=>{if(!routes.includes(r.id))return;const p=[geo.start,...r.stops].filter(k=>L[k]),st=rStyle(geo,r.id),off=(ri-1)*2.2;
+    const pts=p.map(k=>{const[x,y]=XY(L[k]);return[x+off,y+off]});
+    let d="";for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,e]=pts[i],mx=(a+c)/2,my=(b+e)/2,len=Math.hypot(c-a,e-b),bend=Math.min(28,len*.12)*(i%2?1:-1)*(ri%2?-1:1);
+      const nx=-(e-b)/len*bend,ny=(c-a)/len*bend;d+=(i===1?`M${a.toFixed(1)} ${b.toFixed(1)}`:"")+`Q${(mx+nx).toFixed(1)} ${(my+ny).toFixed(1)} ${c.toFixed(1)} ${e.toFixed(1)}`;
+      const tx=.25*a+.5*(mx+nx)+.25*c,ty=.25*b+.5*(my+ny)+.25*e,ang=Math.atan2(e-b,c-a)*180/Math.PI;
+      s+=`<g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${ang.toFixed(0)})"><path d="M-5-4.5L5 0-5 4.5-2.5 0z" fill="${st.c}" stroke="#fffaf0" stroke-width="1"/></g>`}
+    const mine=r.id===mineRoute,w=st.w*(mine?1.35:1);
+    s=s.replace(/(<\/symbol><\/defs>[\s\S]*?<rect x="9.5"[^>]*\/>)/,m=>m+`<path d="${d}" fill="none" stroke="#fffaf0" stroke-opacity=".85" stroke-width="${w+3.2}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${st.c}" stroke-width="${w}" stroke-dasharray="${st.d}" stroke-linecap="round"/>`)});
   const shown=new Set([geo.start,geo.finish]);for(const r of geo.routes)if(routes.includes(r.id))r.stops.forEach(k=>shown.add(k));
   for(const k of shown){if(!L[k])continue;const[x,y]=XY(L[k]);
-    if(k===geo.finish)s+=`<g transform="translate(${x} ${y})"><circle r="16" fill="url(#glow)"/><path d="M0-9L2.6-3 9-2.8 4-1 5.6 6 0 2.4-5.6 6-4-1-9-2.8-2.6-3z" fill="#f1c40f" stroke="#3a1f0a" stroke-width="1.2"/></g>`;
+    if(k===geo.finish)s+=`<g transform="translate(${x} ${y})"><circle r="24" fill="url(#glow)"/><g transform="scale(1.25)">${CHEST}</g></g>`;
     else if(k===geo.start)s+=`<g transform="translate(${x} ${y})"><circle r="7" fill="#a8321f" stroke="#3a1f0a" stroke-width="1.4"/><path d="M0-4v8M-4 0h8" stroke="#f3e1b6" stroke-width="1.6"/></g>`;
     else s+=`<g transform="translate(${x} ${y})"><circle r="5.5" fill="#f3e1b6" stroke="#3a1f0a" stroke-width="1.6"/><circle r="2" fill="#a8321f"/></g>`;
-    const ly=y>440?y-12:y+18;s+=`<text class="lbl" x="${x}" y="${ly}" text-anchor="${x>930?"end":x<70?"start":"middle"}">${esc(String(L[k].naam).split(/[,(]/)[0].trim())}</text>`}
+    const ly=k===geo.finish?y+26:y>440?y-12:y+18;s+=`<text class="lbl" x="${x}" y="${ly}" text-anchor="${x>930?"end":x<70?"start":"middle"}">${esc(String(L[k].naam).split(/[,(]/)[0].trim())}</text>`}
   s+="</svg>";
   const by={};for(const t of teams)if(L[t.loc])(by[t.loc]=by[t.loc]||[]).push(t);
   let tags="";
@@ -286,8 +296,7 @@ function homeRender(){drawMap($("homeMap"),geoOf(GAME),[],0,allRoutes(GAME),null
   const nq=GAME.routes.map(r=>pathOf(GAME,r).reduce((a,k)=>a+((GAME.locs[k]||{}).qs||[]).length,0));
   $("gameInfo").textContent=`${GAME.routes.length} routes, ${Object.keys(GAME.locs).length-1} locaties, ${nq.join(" / ")} vragen per route.${localStorage.getItem(STORE)?" Je eigen aangepaste versie wordt gebruikt.":""}`}
 homeRender();
-$("jTeam").innerHTML=TEAMS.map((t,i)=>`<option value="${i+1}">Team ${i+1}: ${t[0]}</option>`).join("");
-try{const s=JSON.parse(localStorage.getItem("redoxRace")||"{}");if(s.name){$("jName").value=s.name;$("jTeam").value=s.team;$("jCode").value=s.code||""}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem("redoxRace")||"{}");if(s.name){$("jName").value=s.name;$("jCode").value=s.code||""}}catch(e){}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ================= DOCENT ================= */
@@ -306,7 +315,7 @@ function startHost(){
   const G=clone(GAME),Q={};
   for(const k in G.locs){const l=G.locs[k];l.qs=(l.qs||[]).filter(q=>q&&String(q.q||"").trim()&&String((q.o||[])[0]||"").trim()).map(q=>({...q,o:q.o.filter((x,i)=>i===0||String(x||"").trim())}))}
   for(const k in G.locs)Q[k]=(G.locs[k].qs||[]).map(q=>{const o=shuffle(q.o.map((t,i)=>({t,i})));return{o:o.map(x=>x.t),good:o.findIndex(x=>x.i===0)}});
-  H={peer,code,G,geo:geoOf(G),Q,players:{},phase:"lobby",t0:0,tEnd:0,teams:TEAMS.map(([name,color],i)=>({n:i+1,name,color,route:null,pos:0,qi:0,wrong:[],tip:false,lock:0,errors:0,last:null,done:0,moved:0}))};
+  H={peer,code,G,geo:geoOf(G),Q,players:{},pending:new Set(),phase:"lobby",t0:0,tEnd:0,teams:TEAMS.map(([name,color],i)=>({n:i+1,name,color,route:null,pos:0,qi:0,wrong:[],tip:false,lock:0,errors:0,last:null,done:0,moved:0}))};
   peer.on("open",()=>{$("hCode").textContent=code;show("host");hRender()});
   peer.on("error",e=>{$("hErr").textContent="Verbinding mislukt ("+e.type+"). Probeer opnieuw."});
   peer.on("connection",conn=>{conn.on("data",m=>hMsg(conn,m));conn.on("close",()=>hRender())});
@@ -322,10 +331,13 @@ const doneQ=t=>t.route?tPath(t).slice(0,t.pos).reduce((a,k)=>a+H.Q[k].length,0)+
 function skipEmpty(t){const p=tPath(t);while(t.pos<p.length&&!H.Q[p[t.pos]].length)t.pos++;if(t.pos>=p.length&&!t.done)t.done=Date.now()}
 function hMsg(conn,m){
   if(!m||typeof m!=="object")return;
-  if(m.t==="join"){
-    const team=Math.min(10,Math.max(1,parseInt(m.team)||1)),name=String(m.name||"").trim().slice(0,20)||"Speler",key=team+"|"+name.toLowerCase();
-    if(!H.players[key])H.players[key]={key,name,team,order:Date.now()};
-    H.players[key].conn=conn;conn.key=key;hSync();return;
+  if(m.t==="hello"||m.t==="join"){
+    const name=String(m.name||"").trim().slice(0,20)||"Speler",team=parseInt(m.team),key=team+"|"+name.toLowerCase();conn.pname=name;
+    if(team>=1&&team<=10&&H.players[key]){H.players[key].conn=conn;conn.key=key;H.pending.delete(conn);hSync();return}
+    if(m.t==="join"&&team>=1&&team<=10){
+      if(members(team).length<TEAMMAX){H.players[key]={key,name,team,order:Date.now(),conn};conn.key=key;H.pending.delete(conn);hSync();return}
+      H.pending.add(conn);sendTeams(conn,"Team "+team+" is net vol geworden. Kies een ander team.");return}
+    H.pending.add(conn);sendTeams(conn);return;
   }
   const p=H.players[conn.key];if(!p||H.phase!=="race")return;const t=T(p.team);
   if(m.t==="route"&&!t.route&&H.geo.routes.some(r=>r.id===m.route)){t.route=m.route;t.moved=Date.now();skipEmpty(t);hSync();return}
@@ -350,7 +362,9 @@ function hStateFor(p){
       lock:Math.max(0,t.lock-Date.now()),finish:k===H.G.finish,nr:t.pos+1,of:p2.length,qn:t.qi+1,qof:H.Q[k].length}}
   return s;
 }
-function hSync(){for(const p of Object.values(H.players))if(online(p))try{p.conn.send(hStateFor(p))}catch(e){}hRender()}
+function teamList(){return H.teams.map(t=>{const ms=members(t.n);return{n:t.n,name:t.name,color:t.color,members:ms.map(m=>m.name),full:ms.length>=TEAMMAX}})}
+function sendTeams(c,msg){try{c.send({t:"teams",max:TEAMMAX,list:teamList(),msg:msg||""})}catch(e){}}
+function hSync(){for(const p of Object.values(H.players))if(online(p))try{p.conn.send(hStateFor(p))}catch(e){}for(const c of H.pending)if(c.open)sendTeams(c);else H.pending.delete(c);hRender()}
 function hRender(){
   const on=Object.values(H.players).filter(online).length;$("hCount").textContent=on+(on===1?" speler":" spelers")+" verbonden";
   drawMap($("hMap"),H.geo,mapTeams(),0,allRoutes(H.G),null);
@@ -360,7 +374,7 @@ function hRender(){
     <div class="where small">${esc(rt?rt.naam:"Nog geen route")}<br>${esc(where)}</div><div><div class="prog"><i style="width:${doneQ(t)/tq*100}%"></i></div><div class="small">${doneQ(t)}/${totalQ(t)||"–"} · ${t.errors} fout</div></div></div>`}).join(""):`<p class="muted">Nog geen teams.</p>`;
   const c=$("hCtl");
   if(H.phase==="lobby"){
-    c.innerHTML=`<h3>Wachten op spelers</h3><p>Leerlingen openen dezelfde link, kiezen <b>Ik ben speler</b>, typen code <b>${H.code}</b> en kiezen hun team.</p>
+    c.innerHTML=`<h3>Wachten op spelers</h3><p>Leerlingen openen dezelfde link, kiezen <b>Ik ben speler</b>, typen code <b>${H.code}</b> en kiezen hun team. Een team is vol bij ${TEAMMAX} spelers.</p>
     <p>Na de start kiest elk team in Nederland een route. Op elke locatie beantwoordt het team de vragen over de redoxreacties daar (5 vwo, BINAS bij de hand). Goed: door naar de volgende vraag of locatie. Fout: het team blijft staan, krijgt een tip en 1 minuut straftijd. Wie het eerst bij de goudmijn is, wint.</p>
     <button id="hGo" ${on?"":"disabled"}>Start de race</button>`;
     $("hGo").onclick=()=>{H.phase="race";H.t0=Date.now();hSync()};
@@ -376,10 +390,9 @@ function hRender(){
 let P=null,pTimer=null;
 $("joinForm").onsubmit=e=>{
   e.preventDefault();
-  const code=$("jCode").value.trim().toUpperCase(),team=$("jTeam").value,name=$("jName").value.trim();
+  const code=$("jCode").value.trim().toUpperCase(),name=$("jName").value.trim();let team=null;try{const o=JSON.parse(localStorage.getItem("redoxRace")||"{}");if(o.code===code&&o.name===name)team=o.team}catch(e){}
   if(!code||!name){$("jErr").textContent="Vul de spelcode en je naam in.";return}
   if(typeof Peer==="undefined"){$("jErr").textContent="De verbindingsbibliotheek laadt niet. Controleer de internetverbinding.";return}
-  try{localStorage.setItem("redoxRace",JSON.stringify({code,team,name}))}catch(e){}
   $("jErr").textContent="Verbinden…";connectPlayer(code,team,name);
 };
 function connectPlayer(code,team,name){
@@ -387,16 +400,20 @@ function connectPlayer(code,team,name){
   P={peer,code,team,name,st:null};
   const go=()=>{const c=peer.connect(PREFIX+code,{reliable:true});P.conn=c;
     const to=setTimeout(()=>{if(!c.open)$("jErr").textContent="Geen spel gevonden met code "+code+". Klopt de code?"},8000);
-    c.on("open",()=>{clearTimeout(to);c.send({t:"join",team,name})});
-    c.on("data",m=>{if(m&&m.t==="state"){P.st=m;show("play");pRender()}});
+    c.on("open",()=>{clearTimeout(to);c.send({t:"hello",team,name})});
+    c.on("data",m=>{if(!m)return;if(m.t==="state"){P.team=m.team;try{localStorage.setItem("redoxRace",JSON.stringify({code,team:m.team,name}))}catch(e){}P.st=m;show("play");pRender()}else if(m.t==="teams"){P.st=null;show("play");pTeams(m)}});
     c.on("close",()=>{if(P.st){$("pMain").innerHTML=`<h2>Verbinding verbroken</h2><p>Het spel van de docent is niet meer bereikbaar.</p><button id="pRe">Opnieuw verbinden</button>`;$("pRe").onclick=()=>connectPlayer(code,team,name)}});
   };
   if(peer.open)go();else peer.on("open",go);
   peer.on("error",e=>{$("jErr").textContent=e.type==="peer-unavailable"?"Geen spel gevonden met code "+code+". Klopt de code?":"Verbinding mislukt ("+e.type+").";if(P.st)show("home")});
 }
+function pTeams(m){$("pTop").style.background="";$("pWho").textContent=P.name;$("pInfo").textContent="Kies je team";$("pMap").classList.add("hide");
+  $("pMain").innerHTML=`<h2>Kies je team</h2><p>Een team heeft maximaal ${m.max} spelers. Zie je de namen van je teamgenoten al staan? Kies dan dat team.</p>${m.msg?`<p class="err">${esc(m.msg)}</p>`:""}<div class="routes">`+
+   m.list.map(t=>`<button data-t="${t.n}" ${t.full?"disabled":""} style="border-left:10px solid ${t.color}"><b style="color:${t.color}">Team ${t.n}: ${esc(t.name)}</b>${t.members.length?esc(t.members.join(", ")):"Nog leeg"}${t.full?" · vol":""}</button>`).join("")+`</div>`;
+  $("pMain").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{P.conn.send({t:"join",team:+b.dataset.t,name:P.name});$("pMain").querySelectorAll("button").forEach(x=>x.disabled=true)})}
 let lastScrollKey="";
 function pRender(){
-  const s=P.st,m=$("pMain");clearInterval(pTimer);
+  const s=P.st,m=$("pMain");clearInterval(pTimer);$("pMap").classList.remove("hide");
   $("pTop").style.background=s.color;
   $("pWho").textContent=s.tname+" · "+s.name;
   $("pInfo").textContent=s.route&&s.phase==="race"?(s.done?"Finish!":`Vraag ${s.dq+1} van ${s.tq}`):"Team "+s.team;
@@ -407,7 +424,7 @@ function pRender(){
   const good=s.last?`<div class="good"><b>Goed${s.last.by?" (beantwoord door "+esc(s.last.by)+")":""}!</b> ${esc(s.last.u)}</div>`:"";
   if(!s.route){
     m.innerHTML=`<h2>Kies jullie route</h2><p>Jullie staan in Nederland. Elke route eindigt bij de goudmijnen van Australië. Overleg eerst: de eerste klik telt voor het hele team.</p><div class="routes">`+
-      s.geo.routes.map(r=>`<button data-r="${esc(r.id)}"><b>${esc(r.naam)}</b>${r.stops.map(k=>esc(s.geo.locs[k].naam)).join(" → ")}</button>`).join("")+`</div>`+mates;
+      s.geo.routes.map(r=>{const st=rStyle(s.geo,r.id);return`<button data-r="${esc(r.id)}"><svg width="70" height="12" style="float:right;margin-top:8px"><path d="M4 6h62" stroke="${st.c}" stroke-width="${st.w+1}" stroke-dasharray="${st.d}" stroke-linecap="round"/></svg><b style="color:${st.c}">${esc(r.naam)}</b>${r.stops.map(k=>esc(s.geo.locs[k].naam)).join(" → ")}</button>`}).join("")+`</div>`+mates;
     m.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{P.conn.send({t:"route",route:b.dataset.r});m.querySelectorAll("button").forEach(x=>x.disabled=true)});return;
   }
   if(s.done){m.innerHTML=good+`<h2>🏁 Jullie zijn bij de goudmijn!</h2><p class="big">Tijd: ${fmt(s.elapsed)}</p><p>Wacht tot de docent de uitslag laat zien.</p>`;return}
