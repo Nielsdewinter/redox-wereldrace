@@ -69,6 +69,14 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
 .ed li .row{gap:6px}.ed li b{flex:1}
 .qed{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;background:#fff}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;max-width:820px;margin:10px auto 22px;text-align:center}
+.pod{display:flex;flex-direction:column;align-items:center;gap:6px}.pod .nm{font:clamp(20px,2.6vw,30px) "IM Fell English SC",Georgia,serif}.pod .sc{font-weight:800;font-size:clamp(18px,2vw,24px)}
+.pod .blk{width:100%;border-radius:10px 10px 0 0;border:2px solid #2a1a0c;display:grid;place-items:center;color:#fff;font:800 clamp(40px,6vw,72px) "IM Fell English SC",Georgia,serif;text-shadow:0 2px 4px #0007;animation:rise .9s ease-out both}
+.pod .flag{width:54px;height:36px;border:2px solid #2a1a0c;border-radius:3px 14px 14px 3px}
+@keyframes rise{from{transform:scaleY(0);transform-origin:bottom}to{transform:none}}
+.rank{display:grid;gap:4px;max-width:820px;margin:0 auto}.rank div{display:grid;grid-template-columns:2.4em 24px minmax(0,1fr) 6em;gap:10px;align-items:center;background:#fff;border-radius:8px;padding:6px 12px}.rank b{text-align:right;font-variant-numeric:tabular-nums}
+.end{background:var(--card);border-radius:14px;padding:20px;border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){.pod .blk{animation:none}}
 @media (max-width:800px){.ed{grid-template-columns:1fr}}
 @media (max-width:600px){.lrow{grid-template-columns:1.6em minmax(0,1fr) 5em}.lrow .where{display:none}.map .lbl{display:none}.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.tag{animation:none}}
@@ -99,8 +107,9 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
 </div></div>
 
 <div id="host" class="hide">
-  <div class="top"><b>Redox Wereldrace</b><span>Spelcode <span class="code" id="hCode">....</span></span><span class="clock" id="hClock">0:00</span><span id="hCount">0 spelers</span></div>
+  <div class="top"><b>Redox Wereldrace</b><span>Spelcode <span class="code" id="hCode">....</span></span><span class="clock" id="hClock" title="Resterende speeltijd">0:00</span><span id="hCount">0 spelers</span></div>
   <div class="band" style="padding-top:10px"><div class="wrap" style="max-width:none">
+    <div id="hEndBox" class="end hide" style="margin-bottom:16px"></div>
     <div class="map" id="hMap" style="width:min(100%,calc((100vh - 90px)*1000/465));margin:0 auto"></div>
     <div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))">
       <div class="card"><h3>Klassement</h3><div class="lead" id="hLead"></div></div>
@@ -110,7 +119,7 @@ label{display:block;font-weight:600;margin:12px 0 4px;font-size:15px}
 </div>
 
 <div id="play" class="hide">
-  <div class="top" id="pTop"><b id="pWho">Speler</b><span id="pInfo"></span></div>
+  <div class="top" id="pTop"><b id="pWho">Speler</b><span class="clock" id="pClock"></span><span id="pInfo"></span></div>
   <div class="band"><div class="player"><div class="map" id="pMap"></div><div id="pMain" style="margin-top:16px"></div></div></div>
 </div>
 
@@ -297,6 +306,14 @@ function homeRender(){drawMap($("homeMap"),geoOf(GAME),[],0,allRoutes(GAME),null
   $("gameInfo").textContent=`${GAME.routes.length} routes, ${Object.keys(GAME.locs).length-1} locaties, ${nq.join(" / ")} vragen per route.${localStorage.getItem(STORE)?" Je eigen aangepaste versie wordt gebruikt.":""}`}
 homeRender();
 try{const s=JSON.parse(localStorage.getItem("redoxRace")||"{}");if(s.name){$("jName").value=s.name;$("jCode").value=s.code||""}}catch(e){}
+let AC=null;function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC}
+document.addEventListener("pointerdown",ac,{once:true});
+function tone(f,t0,d,type,v,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+d);
+  g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(v,a.currentTime+t0+.02);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t0+d);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.05)}
+const SND={good:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.35,"triangle",.25));tone(1568,.36,.5,"sine",.12)},
+ bad:()=>{tone(311,0,.28,"sawtooth",.12,247);tone(233,.26,.5,"sawtooth",.12,156)},
+ travel:()=>{[392,523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.07,.3,"square",.08));},
+ fanfare:()=>{[[523,0],[523,.18],[523,.36],[659,.54],[784,.9],[659,1.2],[784,1.4],[1047,1.7]].forEach(([f,t])=>{tone(f,t,.45,"triangle",.25);tone(f/2,t,.45,"sine",.12)})}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 /* ================= DOCENT ================= */
@@ -319,7 +336,7 @@ function startHost(){
   peer.on("open",()=>{$("hCode").textContent=code;show("host");hRender()});
   peer.on("error",e=>{$("hErr").textContent="Verbinding mislukt ("+e.type+"). Probeer opnieuw."});
   peer.on("connection",conn=>{conn.on("data",m=>hMsg(conn,m));conn.on("close",()=>hRender())});
-  setInterval(()=>{if(H.phase==="race")$("hClock").textContent=fmt(Date.now()-H.t0)},500);
+  setInterval(()=>{if(H.phase!=="race")return;const left=H.deadline-Date.now();$("hClock").textContent="⏱ "+fmt(left+999);if(left<=0)hEnd()},500);
 }
 const T=n=>H.teams[n-1];
 const members=n=>Object.values(H.players).filter(p=>p.team===n).sort((a,b)=>a.order-b.order);
@@ -350,11 +367,13 @@ function hMsg(conn,m){
     hSync();
   }
 }
-function ranking(){return H.teams.filter(t=>members(t.n).length).sort((a,b)=>(a.done&&b.done)?a.done-b.done:(b.done?1:0)-(a.done?1:0)||doneQ(b)-doneQ(a)||a.moved-b.moved)}
+const score=t=>Math.max(0,100*doneQ(t)-25*t.errors+(t.done?200+10*Math.floor(Math.max(0,H.deadline-t.done)/60000):0));
+function ranking(){return H.teams.filter(t=>members(t.n).length).sort((a,b)=>score(b)-score(a)||(a.done||9e15)-(b.done||9e15)||a.moved-b.moved)}
+function hEnd(){if(H.phase!=="race")return;H.phase="end";H.tEnd=Date.now();hSync();setTimeout(SND.fanfare,300)}
 function mapTeams(){return H.teams.filter(t=>members(t.n).length).map(t=>({n:t.n,name:t.name,color:t.color,loc:locOfTeam(t)}))}
 function hStateFor(p){
   const t=T(p.team);
-  const s={t:"state",phase:H.phase,name:p.name,team:p.team,tname:t.name,color:t.color,route:t.route,done:!!t.done,dq:doneQ(t),tq:totalQ(t),
+  const s={t:"state",left:Math.max(0,H.deadline-Date.now()),score:score(t),errors:t.errors,phase:H.phase,name:p.name,team:p.team,tname:t.name,color:t.color,route:t.route,done:!!t.done,dq:doneQ(t),tq:totalQ(t),
     elapsed:H.phase==="race"?Date.now()-H.t0:H.tEnd-H.t0,geo:H.geo,map:[{n:t.n,name:t.name,color:t.color,loc:locOfTeam(t)}],mates:members(p.team).filter(m=>m!==p).map(m=>m.name)};
   if(t.last){const L=H.G.locs[t.last.loc],q=L.qs[t.last.qi];s.last={naam:L.naam,u:q.u,by:t.last.by}}
   if(t.route&&!t.done){const p2=tPath(t),k=p2[t.pos],L=H.G.locs[k],q=L.qs[t.qi];
@@ -371,18 +390,24 @@ function hRender(){
   const r=ranking();
   $("hLead").innerHTML=r.length?r.map((t,i)=>{const rt=t.route?H.geo.routes.find(x=>x.id===t.route):null,where=t.done?"🏁 Finish in "+fmt(t.done-H.t0):H.G.locs[locOfTeam(t)].naam,tq=totalQ(t)||1;
     return `<div class="lrow"><b>${i+1}</b><div><div class="row" style="gap:8px"><span class="sw" style="background:${t.color}"></span><b>${esc(t.name)}</b></div><div class="small muted">${esc(members(t.n).map(m=>m.name).join(", "))}</div></div>
-    <div class="where small">${esc(rt?rt.naam:"Nog geen route")}<br>${esc(where)}</div><div><div class="prog"><i style="width:${doneQ(t)/tq*100}%"></i></div><div class="small">${doneQ(t)}/${totalQ(t)||"–"} · ${t.errors} fout</div></div></div>`}).join(""):`<p class="muted">Nog geen teams.</p>`;
+    <div class="where small">${esc(rt?rt.naam:"Nog geen route")}<br>${esc(where)}</div><div><div class="small" style="font-weight:800;text-align:right">${score(t)} p</div><div class="prog"><i style="width:${doneQ(t)/tq*100}%"></i></div><div class="small">${doneQ(t)}/${totalQ(t)||"–"} · ${t.errors} fout</div></div></div>`}).join(""):`<p class="muted">Nog geen teams.</p>`;
   const c=$("hCtl");
   if(H.phase==="lobby"){
     c.innerHTML=`<h3>Wachten op spelers</h3><p>Leerlingen openen dezelfde link, kiezen <b>Ik ben speler</b>, typen code <b>${H.code}</b> en kiezen hun team. Een team is vol bij ${TEAMMAX} spelers.</p>
     <p>Na de start kiest elk team in Nederland een route. Op elke locatie beantwoordt het team de vragen over de redoxreacties daar (5 vwo, BINAS bij de hand). Goed: door naar de volgende vraag of locatie. Fout: het team blijft staan, krijgt een tip en 1 minuut straftijd. Wie het eerst bij de goudmijn is, wint.</p>
-    <button id="hGo" ${on?"":"disabled"}>Start de race</button>`;
-    $("hGo").onclick=()=>{H.phase="race";H.t0=Date.now();hSync()};
+    <div class="row"><label for="hMax" style="margin:0">Maximale speeltijd</label><select id="hMax" style="width:auto">${[15,20,25,30,35,40,45,50,60,75,90].map(v=>`<option value="${v}" ${v===(H.maxMin||40)?"selected":""}>${v} minuten</option>`).join("")}</select><button id="hGo" ${on?"":"disabled"}>Start de race</button></div>
+    <p class="small muted">Score: 100 per goed antwoord, −25 per fout antwoord, +200 bij de finish en +10 per minuut die dan nog over is.</p>`;
+    $("hMax").onchange=e=>{H.maxMin=+e.target.value};
+    $("hGo").onclick=()=>{H.maxMin=+$("hMax").value;H.phase="race";H.t0=Date.now();H.deadline=H.t0+H.maxMin*60000;hSync()};
   }else if(H.phase==="race"){
     c.innerHTML=`<h3>De race loopt</h3><p class="muted">Alleen jij ziet waar alle teams zijn. Klaar of tijd op? Stop het spel om de eindstand te tonen.</p><button class="alt" id="hStop">Stop het spel</button>`;
-    $("hStop").onclick=()=>{H.phase="end";H.tEnd=Date.now();hSync()};
+    $("hStop").onclick=hEnd;
   }else{
-    c.innerHTML=`<h3>Eindstand</h3>`+r.slice(0,3).map((t,i)=>`<p class="big">${["🥇","🥈","🥉"][i]} <span style="color:${t.color}">${esc(t.name)}</span></p>`).join("")+`<p class="muted">Speeltijd ${fmt(H.tEnd-H.t0)}</p>`;
+    c.innerHTML=`<h3>Eindstand</h3><p class="muted">Speeltijd ${fmt(H.tEnd-H.t0)}. De ranglijst staat boven het klassement.</p><button class="alt" id="hShowEnd">Toon podium</button>`;$("hShowEnd").onclick=()=>{$("hEndBox").scrollIntoView({behavior:"smooth"});SND.fanfare()};
+    const order=[r[1],r[0],r[2]],H2=[150,210,110];
+    $("hEndBox").innerHTML=`<h2 style="text-align:center">Eindstand</h2><div class="podium">${order.map((t,i)=>t?`<div class="pod"><span class="flag" style="background:${t.color}"></span><span class="nm">${esc(t.name)}</span><span class="sc">${score(t)} punten</span><div class="blk" style="height:${H2[i]}px;background:${t.color};animation-delay:${[.4,.9,0][i]}s">${[2,1,3][i]}</div></div>`:"<div></div>").join("")}</div>
+    <div class="rank">${r.map((t,i)=>`<div><span>${i+1}.</span><span class="sw" style="background:${t.color}"></span><span><b style="text-align:left">${esc(t.name)}</b> <span class="small muted">${esc(members(t.n).map(m=>m.name).join(", "))} · ${doneQ(t)} goed, ${t.errors} fout${t.done?" · finish":""}</span></span><b>${score(t)}</b></div>`).join("")}</div>`;
+    $("hEndBox").classList.remove("hide");if(!H.shownEnd){H.shownEnd=1;setTimeout(()=>$("hEndBox").scrollIntoView({behavior:"smooth"}),100)}
   }
 }
 
@@ -411,16 +436,19 @@ function pTeams(m){$("pTop").style.background="";$("pWho").textContent=P.name;$(
   $("pMain").innerHTML=`<h2>Kies je team</h2><p>Een team heeft maximaal ${m.max} spelers. Zie je de namen van je teamgenoten al staan? Kies dan dat team.</p>${m.msg?`<p class="err">${esc(m.msg)}</p>`:""}<div class="routes">`+
    m.list.map(t=>`<button data-t="${t.n}" ${t.full?"disabled":""} style="border-left:10px solid ${t.color}"><b style="color:${t.color}">Team ${t.n}: ${esc(t.name)}</b>${t.members.length?esc(t.members.join(", ")):"Nog leeg"}${t.full?" · vol":""}</button>`).join("")+`</div>`;
   $("pMain").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{P.conn.send({t:"join",team:+b.dataset.t,name:P.name});$("pMain").querySelectorAll("button").forEach(x=>x.disabled=true)})}
-let lastScrollKey="";
+let lastScrollKey="",prevSt=null,pDeadline=0;
+setInterval(()=>{if(P&&P.st&&P.st.phase==="race")$("pClock").textContent="⏱ "+fmt(pDeadline-Date.now()+999);else $("pClock").textContent=""},500);
 function pRender(){
-  const s=P.st,m=$("pMain");clearInterval(pTimer);$("pMap").classList.remove("hide");
+  const s=P.st,m=$("pMain");clearInterval(pTimer);$("pMap").classList.remove("hide");pDeadline=Date.now()+s.left;
+  if(prevSt&&prevSt.phase==="race"&&s.phase==="race"){if(s.dq>prevSt.dq){if(s.done||(s.q&&s.q.qi===0))SND.travel();else SND.good()}else if(s.errors>prevSt.errors)SND.bad()}
+  if(prevSt&&prevSt.phase!=="end"&&s.phase==="end")SND.fanfare();prevSt=s;
   $("pTop").style.background=s.color;
   $("pWho").textContent=s.tname+" · "+s.name;
   $("pInfo").textContent=s.route&&s.phase==="race"?(s.done?"Finish!":`Vraag ${s.dq+1} van ${s.tq}`):"Team "+s.team;
   drawMap($("pMap"),s.geo,s.map,s.team,s.route?[s.route]:s.geo.routes.map(r=>r.id),s.route);
   const mates=s.mates.length?`<p class="small muted">Je teamgenoten: ${esc(s.mates.join(", "))}. Jullie zien allemaal dezelfde vraag. Overleg en laat één iemand antwoorden.</p>`:"";
   if(s.phase==="lobby"){m.innerHTML=`<h2>Je zit in team ${esc(s.tname)}!</h2><p>Alle teams starten in Nederland. Kijk naar het bord: de race begint zodra de docent op start drukt.</p>`+mates;return}
-  if(s.phase==="end"){m.innerHTML=`<h2>Het spel is afgelopen</h2><p class="big">Kijk op het bord voor de uitslag!</p><p>Jullie beantwoordden ${s.dq} van de ${s.tq||"–"} vragen goed${s.done?" en haalden de finish":""}.</p>`;return}
+  if(s.phase==="end"){m.innerHTML=`<h2>Het spel is afgelopen</h2><p class="big">Kijk op het bord voor de uitslag!</p><p class="big">Jullie score: ${s.score} punten</p><p>Jullie beantwoordden ${s.dq} van de ${s.tq||"–"} vragen goed${s.done?" en haalden de finish":""}, met ${s.errors} fout${s.errors===1?"":"en"}.</p>`;return}
   const good=s.last?`<div class="good"><b>Goed${s.last.by?" (beantwoord door "+esc(s.last.by)+")":""}!</b> ${esc(s.last.u)}</div>`:"";
   if(!s.route){
     m.innerHTML=`<h2>Kies jullie route</h2><p>Jullie staan in Nederland. Elke route eindigt bij de goudmijnen van Australië. Overleg eerst: de eerste klik telt voor het hele team.</p><div class="routes">`+
